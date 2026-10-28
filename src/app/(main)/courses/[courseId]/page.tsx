@@ -10,7 +10,7 @@ import { useCourses } from "@/hooks/queries/useCourses";
 import { useEnrollments, useTrials, useInvalidateCourseAccess } from "@/hooks/queries/useEnrollments";
 import { useSelectedCourse } from "@/hooks/useSelectedCourse";
 import { useTrackCourseLead } from "@/hooks/useTrackCourseLead";
-import { enrollInCourse, startFreeTrial } from "@/api/student/courses";
+import { enrollInCourse, isPaymentRequired, startFreeTrial } from "@/api/student/courses";
 import { redeemUnlockCode } from "@/api/student/learn";
 import { resolveCourse, getCourseId, courseTypeBadgeClasses } from "@/lib/course";
 import { cn } from "@/lib/utils";
@@ -77,6 +77,11 @@ export default function CourseDetailPage() {
       router.push("/learn");
     },
     onError: (err: any) => {
+      // A paid course (even one on trial) is unlocked only by paying.
+      if (isPaymentRequired(err)) {
+        router.push(`/courses/${courseId}/checkout`);
+        return;
+      }
       toast({
         title: "Enrollment failed",
         description: err?.response?.data?.message || "Please try again.",
@@ -298,7 +303,9 @@ export default function CourseDetailPage() {
                 )}
                 {isOnTrial && (
                   <p className="text-center text-xs text-muted-foreground">
-                    You&apos;re currently on a free trial of this course.
+                    {isFree
+                      ? "You're currently on a free trial of this course."
+                      : "You're on a free trial. Enroll to keep access after it ends."}
                   </p>
                 )}
               </>

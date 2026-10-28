@@ -115,6 +115,11 @@ export const checkTrialStatus = async (
   return res.data;
 };
 
+// A paid course's trial is never converted for free (backend D4, Sales & CRM
+// plan): /courses/trial/convert and /courses/enroll answer 402 with code
+// PAYMENT_REQUIRED and data.checkoutPath; only a free course still converts.
+export const isPaymentRequired = (err: any): boolean => err?.response?.status === 402 && err?.response?.data?.code === "PAYMENT_REQUIRED";
+
 export const convertTrialToFull = async (
   courseId: string
 ): Promise<LegacyApiResponse<CourseEnrollment>> => {
