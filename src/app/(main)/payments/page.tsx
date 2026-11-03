@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Download, Loader2, Receipt } from "lucide-react";
-import { getMyPayments, downloadReceipt, type Payment } from "@/api/student/payments";
+import { getMyPayments, downloadInvoice, downloadReceipt, type Payment } from "@/api/student/payments";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -11,7 +11,8 @@ import { InlineError } from "@/components/inline-error";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "@/hooks/use-toast";
 
-// The student's successful payments, each with its breakdown and a PDF receipt.
+// The student's successful payments, each with its breakdown, its tax invoice
+// and, once it has been recorded in the accounts (R83), its PDF receipt.
 
 const METHOD_LABELS: Record<string, string> = { fonepay: "Fonepay", "esewa-gateway": "eSewa", connectips: "connectIPS" };
 
@@ -19,25 +20,29 @@ const money = (n: number) => `Rs. ${Number(n || 0).toLocaleString("en-IN", { min
 const dateTime = (iso: string) =>
   new Date(iso).toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 
+// Older payments have a receipt and no invoice; new ones have an invoice at once and a receipt later.
+const receiptReady = (p: Payment) => !p.receiptPending;
+
 function useReceiptDownload() {
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
-  const download = async (p: Payment) => {
-    setDownloadingId(p._id);
+  const download = async (p: Payment, kind: "receipt" | "invoice" = receiptReady(p) ? "receipt" : "invoice") => {
+    setDownloadingId(`${p._id}:${kind}`);
     try {
-      await downloadReceipt(p);
+      await (kind === "receipt" ? downloadReceipt(p) : downloadInvoice(p));
     } catch {
-      toast({ title: "Couldn't download the receipt", description: "Please try again.", variant: "destructive" });
+      toast({ title: kind === "receipt" ? "Couldn't download the receipt" : "Couldn't download the invoice", description: "Please try again.", variant: "destructive" });
     } finally {
       setDownloadingId(null);
     }
   };
-  return { downloadingId, download };
+  const busy = (p: Payment, kind?: "receipt" | "invoice") => (kind ? downloadingId === `${p._id}:${kind}` : !!downloadingId?.startsWith(`${p._id}:`));
+  return { busy, download };
 }
 
 export default function PaymentsPage() {
   const { data, isPending, isError, refetch } = useQuery({ queryKey: ["my-payments"], queryFn: getMyPayments });
   const [selected, setSelected] = useState<Payment | null>(null);
-  const { downloadingId, download } = useReceiptDownload();
+  const { busy, download } = useReceiptDownload();
 
   return (
     <div className="space-y-6">
@@ -76,6 +81,7 @@ export default function PaymentsPage() {
                     {dateTime(p.paidAt)} · {METHOD_LABELS[p.paymentMethod] || p.paymentMethod}
                     {p.receiptNumber ? ` · ${p.receiptNumber}` : ""}
                   </p>
+                  {p.receiptPending && <p className="text-xs text-muted-foreground">Receipt being prepared</p>}
                 </div>
                 <div className="shrink-0 text-right">
                   <p className="font-bold text-foreground">{money(p.amount)}</p>
@@ -85,14 +91,14 @@ export default function PaymentsPage() {
                   type="button"
                   variant="ghost"
                   size="icon"
-                  aria-label="Download receipt"
-                  disabled={downloadingId === p._id}
+                  aria-label={receiptReady(p) ? "Download receipt" : "Download tax invoice"}
+                  disabled={busy(p) || (!receiptReady(p) && !p.invoiceNumber)}
                   onClick={(e) => {
                     e.stopPropagation();
                     void download(p);
                   }}
                 >
-                  {downloadingId === p._id ? <Loader2 className="size-4 animate-spin" /> : <Download className="size-4" />}
+                  {busy(p) ? <Loader2 className="size-4 animate-spin" /> : <Download className="size-4" />}
                 </Button>
               </CardContent>
             </Card>
@@ -112,13 +118,24 @@ export default function PaymentsPage() {
               </DialogHeader>
               <PaymentBreakdown payment={selected} />
               <div className="space-y-1 text-xs text-muted-foreground">
+                {selected.invoiceNumber && <p>Invoice no: {selected.invoiceNumber}</p>}
                 {selected.receiptNumber && <p>Receipt no: {selected.receiptNumber}</p>}
                 {selected.reference && <p className="break-all">Reference: {selected.reference}</p>}
               </div>
-              <Button type="button" className="w-full gap-2" disabled={downloadingId === selected._id} onClick={() => void download(selected)}>
-                {downloadingId === selected._id ? <Loader2 className="size-4 animate-spin" /> : <Download className="size-4" />}
-                Download PDF receipt
-              </Button>
+              {selected.invoiceNumber && (
+                <Button type="button" variant={receiptReady(selected) ? "outline" : "default"} className="w-full gap-2" disabled={busy(selected, "invoice")} onClick={() => void download(selected, "invoice")}>
+                  {busy(selected, "invoice") ? <Loader2 className="size-4 animate-spin" /> : <Download className="size-4" />}
+                  Download tax invoice
+                </Button>
+              )}
+              {receiptReady(selected) ? (
+                <Button type="button" className="w-full gap-2" disabled={busy(selected, "receipt")} onClick={() => void download(selected, "receipt")}>
+                  {busy(selected, "receipt") ? <Loader2 className="size-4 animate-spin" /> : <Download className="size-4" />}
+                  Download PDF receipt
+                </Button>
+              ) : (
+                <p className="text-center text-xs text-muted-foreground">Your receipt is being prepared. It will be ready here once your payment is recorded in our accounts.</p>
+              )}
             </>
           )}
         </DialogContent>
