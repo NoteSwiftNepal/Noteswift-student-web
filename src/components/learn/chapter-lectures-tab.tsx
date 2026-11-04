@@ -23,7 +23,13 @@ function LectureCard({
   onClick: () => void;
 }) {
   const cachedSeconds = useVideoDurationStore((s) => s.durationsBySeconds[video.url]);
-  const displayDuration = cachedSeconds ? formatSecondsToClock(cachedSeconds) : formatDuration(video.duration);
+  // Real length once the player has loaded it, else the exact length saved
+  // at upload, else the stored duration string.
+  const displayDuration = cachedSeconds
+    ? formatSecondsToClock(cachedSeconds)
+    : video.durationSeconds
+      ? formatSecondsToClock(video.durationSeconds)
+      : formatDuration(video.duration, !!video.liveClassId);
 
   return (
     <Card
