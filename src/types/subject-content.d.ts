@@ -11,7 +11,10 @@ export interface ModuleVideo {
   _id: string;
   url: string;
   title: string;
+  // Teacher upload: whole minutes; live-class recording: seconds.
   duration?: string;
+  // Exact length in seconds; set on teacher uploads since 2026-11-04.
+  durationSeconds?: number;
   uploadedAt?: string;
   liveClassId?: string;
   // Always populated by getSubjectContent (resolved server-side: the

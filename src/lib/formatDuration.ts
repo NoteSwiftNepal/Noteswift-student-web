@@ -3,13 +3,13 @@
 // MOBILE_APP_CODE_ISSUES.md): for a live-class recording it's
 // LiveClass.recordingDuration — a plain integer, in seconds — stringified
 // with no unit or separator at all (e.g. "3600"); for a manually-uploaded
-// video it's whatever a teacher's upload client happened to send, in no
-// validated format whatsoever (Course.model.ts's ICourseModuleVideo.duration
-// is a bare optional String). Only the purely-numeric case is safe to
-// reformat — that covers every recording (the confirmed, deterministic bug)
-// and any manual upload that also happens to already be raw seconds;
-// anything else (already containing a colon, "min", etc.) is trusted as
-// already human-readable rather than guessed at and mis-parsed.
+// video it's the whole number of minutes the teacher's upload form sent
+// (Course.model.ts's ICourseModuleVideo.duration is a bare optional String,
+// so older data may hold other text). Only the purely-numeric case is
+// reformatted; anything else (already containing a colon, "min", etc.) is
+// trusted as already human-readable rather than guessed at and mis-parsed.
+// Uploads since 2026-11-04 also carry durationSeconds (exact), which callers
+// should prefer.
 export function formatSecondsToClock(totalSeconds: number): string {
   const s = Math.round(totalSeconds);
   const hours = Math.floor(s / 3600);
@@ -21,9 +21,15 @@ export function formatSecondsToClock(totalSeconds: number): string {
   return `${minutes}:${String(seconds).padStart(2, "0")}`;
 }
 
-export function formatDuration(raw: string | undefined): string | undefined {
+// A purely-numeric value is seconds for a live-class recording but whole
+// MINUTES for a teacher upload (the teacher form has always asked for
+// minutes) — the same split the mobile app's formatVideoDuration makes on
+// `liveClassId`. Treating a teacher's "45" as seconds showed 0:45.
+export function formatDuration(raw: string | undefined, isLiveClassRecording: boolean): string | undefined {
   if (!raw) return undefined;
   const trimmed = raw.trim();
   if (!/^\d+$/.test(trimmed)) return trimmed;
-  return formatSecondsToClock(parseInt(trimmed, 10));
+  const n = parseInt(trimmed, 10);
+  if (n <= 0) return undefined;
+  return formatSecondsToClock(isLiveClassRecording ? n : n * 60);
 }
