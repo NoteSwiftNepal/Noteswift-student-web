@@ -8,10 +8,12 @@ import type { Student } from "@/types/student";
 
 export const sendPhoneOtp = async (
   phone_number: string
-): Promise<ApiResponse<{ message: string }>> => {
+): Promise<ApiResponse<{ message: string; otpDigits?: number }>> => {
   const res = await api.post(
     "/auth/send-phone-otp",
-    { phone_number },
+    // Ask for a 4-digit code; the reply's otpDigits says what was sent
+    // (a backend from before 4-digit codes sends 6).
+    { phone_number, otp_digits: 4 },
     // Not logged in yet, so the request interceptor's auth header doesn't
     // apply here — attach the web-session id explicitly instead.
     { headers: { "x-device-fingerprint": getWebSessionId() } }

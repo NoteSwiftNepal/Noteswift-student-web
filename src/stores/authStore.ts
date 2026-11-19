@@ -18,6 +18,8 @@ interface AuthState {
   refreshToken: string | null;
   isLoading: boolean;
   apiMessage: string;
+  /** Digits in the last login code sent (4, or 6 from an older backend). */
+  otpDigits: number;
 
   setAccessToken: (token: string) => void;
   setSession: (session: { user: Student; accessToken: string; refreshToken: string }) => void;
@@ -45,6 +47,7 @@ export const useAuthStore = create<AuthState>()(
       refreshToken: null,
       isLoading: false,
       apiMessage: "",
+      otpDigits: 4,
 
       setAccessToken: (token) => set({ accessToken: token }),
 
@@ -56,6 +59,7 @@ export const useAuthStore = create<AuthState>()(
         try {
           const response = await apiSendPhoneOtp(phoneNumber);
           set({
+            otpDigits: Number((response as any)?.result?.otpDigits) === 4 ? 4 : 6,
             isLoading: false,
             apiMessage: response.message || "OTP sent successfully",
           });

@@ -17,11 +17,14 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 
-const otpSchema = z.object({
-  otp_code: z.string().regex(/^\d{6}$/, "Enter the 6-digit code"),
-});
+// 4 digits, or 6 when the server is from before 4-digit codes (the send
+// reply's otpDigits, kept in the auth store).
+const otpSchemaFor = (digits: number) =>
+  z.object({
+    otp_code: z.string().regex(new RegExp(`^\\d{${digits}}$`), `Enter the ${digits}-digit code`),
+  });
 
-type OtpFormValues = z.infer<typeof otpSchema>;
+type OtpFormValues = { otp_code: string };
 
 const RESEND_SECONDS = 60;
 
@@ -37,6 +40,7 @@ export function OtpStep({
   const verifyPhoneOtp = useAuthStore((state) => state.verifyPhoneOtp);
   const sendPhoneOtp = useAuthStore((state) => state.sendPhoneOtp);
   const isLoading = useAuthStore((state) => state.isLoading);
+  const otpDigits = useAuthStore((state) => state.otpDigits) || 4;
   const [resendIn, setResendIn] = useState(RESEND_SECONDS);
 
   useEffect(() => {
@@ -46,7 +50,7 @@ export function OtpStep({
   }, [resendIn]);
 
   const form = useForm<OtpFormValues>({
-    resolver: zodResolver(otpSchema),
+    resolver: zodResolver(otpSchemaFor(otpDigits)),
     defaultValues: { otp_code: "" },
   });
 
@@ -96,7 +100,7 @@ export function OtpStep({
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
         <p className="text-sm text-muted-foreground">
-          Enter the 6-digit code sent to +977 {phoneNumber}
+          Enter the {otpDigits}-digit code sent to +977 {phoneNumber}
         </p>
 
         <FormField
@@ -107,9 +111,9 @@ export function OtpStep({
               <FormLabel>Verification code</FormLabel>
               <FormControl>
                 <Input
-                  placeholder="123456"
+                  placeholder={"123456".slice(0, otpDigits)}
                   inputMode="numeric"
-                  maxLength={6}
+                  maxLength={otpDigits}
                   autoComplete="one-time-code"
                   className="text-center text-lg tracking-[0.5em]"
                   {...field}
