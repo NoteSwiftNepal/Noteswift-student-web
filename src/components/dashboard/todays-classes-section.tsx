@@ -35,16 +35,16 @@ function ClassCard({ lc }: { lc: DashboardLiveClass }) {
   const card = (
     <div
       className={cn(
-        "flex items-center gap-4 rounded-2xl border bg-card p-4 shadow-sm transition-[box-shadow,border-color] duration-base",
+        "flex items-center gap-3 rounded-2xl border bg-card p-3.5 shadow-sm transition-[box-shadow,border-color] duration-base",
         live ? "border-danger-500/30 hover:border-danger-500/60 hover:shadow-md" : "border-border",
         ended && "opacity-70"
       )}
     >
       <div className="relative shrink-0">
         <div className={cn("rounded-full border-2 p-0.5", live ? "border-danger-500" : "border-primary/20")}>
-          <Avatar className="size-14">
+          <Avatar className="size-11">
             {lc.teacherPhoto ? <AvatarImage src={lc.teacherPhoto} alt={lc.teacherName} className="object-cover" /> : null}
-            <AvatarFallback className="bg-primary/10 font-bold text-primary">{initials(lc.teacherName || "")}</AvatarFallback>
+            <AvatarFallback className="bg-primary/10 text-sm font-bold text-primary">{initials(lc.teacherName || "")}</AvatarFallback>
           </Avatar>
         </div>
         {live && (
@@ -56,25 +56,25 @@ function ClassCard({ lc }: { lc: DashboardLiveClass }) {
       </div>
 
       <div className="min-w-0 flex-1">
-        <p className="truncate text-base font-bold text-foreground">{lc.subjectName || "Live class"}</p>
-        {second && <p className="truncate text-sm text-muted-foreground">{second}</p>}
-        <div className="mt-1.5 flex flex-wrap items-center gap-2">
+        <p className="truncate text-sm font-semibold text-foreground">{lc.subjectName || "Live class"}</p>
+        {second && <p className="truncate text-xs text-muted-foreground">{second}</p>}
+        <div className="mt-1 flex flex-wrap items-center gap-2">
           <span
             className={cn(
-              "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold",
+              "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold",
               live ? "bg-danger-100 text-danger-700" : waiting ? "bg-warning-100 text-warning-700" : ended ? "bg-secondary text-secondary-foreground" : "bg-primary/10 text-primary"
             )}
           >
             <Clock className="size-3" />
             {timeText}
           </span>
-          {waiting && <span className="text-xs text-muted-foreground">Starting soon</span>}
+          {waiting && <span className="text-[11px] text-muted-foreground">Starting soon</span>}
         </div>
       </div>
 
       {live && (
-        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-danger-500 py-2 pl-3 pr-3.5 text-sm font-bold text-white">
-          <Play className="size-3.5 fill-current" />
+        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-danger-500 py-1.5 pl-2.5 pr-3 text-xs font-semibold text-white">
+          <Play className="size-3 fill-current" />
           Join
         </span>
       )}
