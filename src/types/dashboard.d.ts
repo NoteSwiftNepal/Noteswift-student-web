@@ -8,6 +8,12 @@ export interface DashboardLiveClass {
   courseName: string;
   subjectName: string;
   teacherName: string;
+  // Live class card (2026-11-24): teacher photo, chapter, "Lecture 2" read
+  // from the title (null when it has none), and whether the class is over.
+  teacherPhoto?: string | null;
+  moduleName?: string;
+  lectureLabel?: string | null;
+  ended?: boolean;
   scheduledAt?: string;
   startedAt?: string;
   duration?: number;

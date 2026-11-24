@@ -1,10 +1,97 @@
-import { CalendarClock, Users } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { StatusBadge } from "@/components/ui/status-badge";
+import Link from "next/link";
+import { CalendarClock, Clock, Play } from "lucide-react";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { EmptyState } from "@/components/ui/empty-state";
+import { cn } from "@/lib/utils";
 import type { DashboardLiveClass } from "@/types/dashboard";
 import { SectionHeader } from "./section-header";
+
+// Today's Classes cards (owner's redesign, 2026-11-24, same as the mobile
+// app): the teacher's photo on the left; the subject, the lecture number and
+// the start time beside it. A live class gets a red ring, a LIVE tag and a
+// Join button (the whole card links to it). Upcoming classes show their start
+// time only: no countdown and no "Notify me".
+
+const initials = (name: string) =>
+  name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join("") || "T";
+
+const clock = (iso?: string) =>
+  iso ? new Date(iso).toLocaleTimeString([], { hour: "numeric", minute: "2-digit", hour12: true }) : null;
+
+function ClassCard({ lc }: { lc: DashboardLiveClass }) {
+  const live = lc.status === "live";
+  const ended = !live && !!lc.ended;
+  const scheduledMs = lc.scheduledAt ? new Date(lc.scheduledAt).getTime() : NaN;
+  const waiting = !live && !ended && Number.isFinite(scheduledMs) && scheduledMs < Date.now();
+  const time = clock(live ? lc.startedAt ?? lc.scheduledAt : lc.scheduledAt);
+  const timeText = live
+    ? time ? `Started at ${time}` : "Live now"
+    : ended
+      ? time ? `Was at ${time}` : "Ended"
+      : time ? `Starts at ${time}` : "Time to be announced";
+  const second = lc.lectureLabel || lc.moduleName;
+  const href = live && lc.roomId ? `/learn/live-class/${lc.roomId}` : null;
+
+  const card = (
+    <div
+      className={cn(
+        "flex items-center gap-4 rounded-2xl border bg-card p-4 shadow-sm transition-[box-shadow,border-color] duration-base",
+        live ? "border-danger-500/30 hover:border-danger-500/60 hover:shadow-md" : "border-border",
+        ended && "opacity-70"
+      )}
+    >
+      <div className="relative shrink-0">
+        <div className={cn("rounded-full border-2 p-0.5", live ? "border-danger-500" : "border-primary/20")}>
+          <Avatar className="size-14">
+            {lc.teacherPhoto ? <AvatarImage src={lc.teacherPhoto} alt={lc.teacherName} className="object-cover" /> : null}
+            <AvatarFallback className="bg-primary/10 font-bold text-primary">{initials(lc.teacherName || "")}</AvatarFallback>
+          </Avatar>
+        </div>
+        {live && (
+          <span className="absolute -bottom-1.5 left-1/2 flex -translate-x-1/2 items-center gap-0.5 rounded-full border-2 border-card bg-danger-500 px-1.5 py-px text-[9px] font-bold tracking-wide text-white">
+            <span className="size-1 animate-pulse rounded-full bg-white" />
+            LIVE
+          </span>
+        )}
+      </div>
+
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-base font-bold text-foreground">{lc.subjectName || "Live class"}</p>
+        {second && <p className="truncate text-sm text-muted-foreground">{second}</p>}
+        <div className="mt-1.5 flex flex-wrap items-center gap-2">
+          <span
+            className={cn(
+              "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold",
+              live ? "bg-danger-100 text-danger-700" : waiting ? "bg-warning-100 text-warning-700" : ended ? "bg-secondary text-secondary-foreground" : "bg-primary/10 text-primary"
+            )}
+          >
+            <Clock className="size-3" />
+            {timeText}
+          </span>
+          {waiting && <span className="text-xs text-muted-foreground">Starting soon</span>}
+        </div>
+      </div>
+
+      {live && (
+        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-danger-500 py-2 pl-3 pr-3.5 text-sm font-bold text-white">
+          <Play className="size-3.5 fill-current" />
+          Join
+        </span>
+      )}
+    </div>
+  );
+
+  const label = `${lc.subjectName}${second ? `, ${second}` : ""}, ${timeText}, teacher ${lc.teacherName}`;
+  return href ? (
+    <Link href={href} aria-label={`Join ${label}`} className="block rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+      {card}
+    </Link>
+  ) : (
+    <div aria-label={label} role="group">
+      {card}
+    </div>
+  );
+}
 
 export function TodaysClassesSection({ classes }: { classes: DashboardLiveClass[] }) {
   if (classes.length === 0) {
@@ -25,41 +112,9 @@ export function TodaysClassesSection({ classes }: { classes: DashboardLiveClass[
   return (
     <section>
       <SectionHeader title="Today's Classes" href="/learn/live-class" />
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {classes.map((lc) => (
-          <Card key={lc._id}>
-            <CardContent className="flex flex-col gap-3 p-5">
-              <div>
-                <p className="line-clamp-1 text-title text-foreground">{lc.title}</p>
-                {lc.courseName && (
-                  <p className="line-clamp-1 text-body-sm text-muted-foreground">{lc.courseName}</p>
-                )}
-              </div>
-
-              {lc.status === "live" ? (
-                <StatusBadge tone="live">Live now</StatusBadge>
-              ) : (
-                <span className="flex w-fit items-center gap-1 text-caption text-muted-foreground">
-                  <CalendarClock className="size-3.5" />
-                  {lc.scheduledAt ? new Date(lc.scheduledAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "Scheduled"}
-                </span>
-              )}
-
-              <div className="flex items-center justify-between border-t border-border pt-3">
-                <span className="flex items-center gap-1 text-caption text-muted-foreground">
-                  <Users className="size-3.5" />
-                  {lc.participants}
-                </span>
-                <Button size="sm" disabled={lc.status !== "live"} asChild={lc.status === "live"}>
-                  {lc.status === "live" ? (
-                    <a href={`/learn/live-class/${lc.roomId ?? ""}`}>Join now</a>
-                  ) : (
-                    <span>Notify me</span>
-                  )}
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
+          <ClassCard key={lc._id} lc={lc} />
         ))}
       </div>
     </section>
