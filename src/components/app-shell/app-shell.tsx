@@ -6,6 +6,7 @@ import { MobileNav } from "./mobile-nav";
 import { NotificationBell } from "@/components/notification-bell";
 import { UserAvatarLink } from "./user-avatar-link";
 import { CourseSwitcher } from "./course-switcher";
+import { TrialEndedDialog } from "@/components/courses/trial-ended-dialog";
 import { useUIStore } from "@/stores/uiStore";
 import { cn } from "@/lib/utils";
 
@@ -50,6 +51,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             their own page (wider working surfaces), not here. */}
         <main className="mx-auto w-full max-w-[1280px] flex-1 px-4 py-6 sm:px-6 lg:px-8">{children}</main>
       </div>
+      <TrialEndedDialog />
     </div>
   );
 }

@@ -115,6 +115,31 @@ export const checkTrialStatus = async (
   return res.data;
 };
 
+// R99: after a free trial ends the student pays or removes the course.
+export interface EndedTrial {
+  courseId: string;
+  courseTitle: string;
+  endedAt: string;
+}
+
+/** Courses whose free trial ended and that the student still doesn't have (not removed). */
+export const getEndedTrials = async (): Promise<LegacyApiResponse<{ trials: EndedTrial[] }>> => {
+  const res = await api.get("/courses/trials/ended");
+  return res.data;
+};
+
+/** Every course whose free trial this student has started (one per course, ever). */
+export const getUsedTrials = async (): Promise<LegacyApiResponse<{ courseIds: string[] }>> => {
+  const res = await api.get("/courses/trials/used");
+  return res.data;
+};
+
+/** Removes an ended-trial course; its free trial can never be started again. */
+export const removeTrialCourse = async (courseId: string): Promise<LegacyApiResponse<{ courseId: string; removedAt: string }>> => {
+  const res = await api.post("/courses/trial/remove", { courseId });
+  return res.data;
+};
+
 export const convertTrialToFull = async (
   courseId: string
 ): Promise<LegacyApiResponse<CourseEnrollment>> => {
