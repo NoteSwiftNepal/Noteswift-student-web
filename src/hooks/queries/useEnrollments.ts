@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { getUserEnrollments, getUserTrials } from "@/api/student/courses";
+import { getEndedTrials, getUsedTrials, getUserEnrollments, getUserTrials } from "@/api/student/courses";
 import type { CourseEnrollment, TrialEnrollment } from "@/types/course";
 
 // Query key convention matches mobile's naming pattern (["courses"],
@@ -51,6 +51,34 @@ export function useTrials(userId: string | undefined) {
   };
 }
 
+// R99: ended trials (for the "your trial has ended" dialog) and every course
+// whose trial was used (the course page then offers only Enroll).
+export function useEndedTrials(userId: string | undefined) {
+  const query = useQuery({
+    queryKey: ["trials-ended", userId],
+    queryFn: async () => {
+      const response = await getEndedTrials();
+      if (!response.success) throw new Error(response.message || "Failed to fetch ended trials");
+      return response.data.trials ?? [];
+    },
+    enabled: !!userId,
+  });
+  return { endedTrials: query.data ?? [], isFetched: query.isFetched, refetch: query.refetch };
+}
+
+export function useUsedTrials(userId: string | undefined) {
+  const query = useQuery({
+    queryKey: ["trials-used", userId],
+    queryFn: async () => {
+      const response = await getUsedTrials();
+      if (!response.success) throw new Error(response.message || "Failed to fetch used trials");
+      return (response.data.courseIds ?? []).map(String);
+    },
+    enabled: !!userId,
+  });
+  return { usedTrialCourseIds: query.data ?? [] };
+}
+
 // Shared invalidation after enroll / trial-start / trial-convert / unlock-code
 // redemption mutations — all four change both enrollments and trials.
 export function useInvalidateCourseAccess(userId: string | undefined) {
@@ -58,5 +86,7 @@ export function useInvalidateCourseAccess(userId: string | undefined) {
   return () => {
     queryClient.invalidateQueries({ queryKey: ["enrollments", userId] });
     queryClient.invalidateQueries({ queryKey: ["trials", userId] });
+    queryClient.invalidateQueries({ queryKey: ["trials-ended", userId] });
+    queryClient.invalidateQueries({ queryKey: ["trials-used", userId] });
   };
 }

@@ -7,7 +7,7 @@ import { useMutation } from "@tanstack/react-query";
 import { BookOpen, CheckCircle2, ChevronLeft, Clock, Star } from "lucide-react";
 import { useAuthStore } from "@/stores/authStore";
 import { useCourses } from "@/hooks/queries/useCourses";
-import { useEnrollments, useTrials, useInvalidateCourseAccess } from "@/hooks/queries/useEnrollments";
+import { useEnrollments, useTrials, useUsedTrials, useInvalidateCourseAccess } from "@/hooks/queries/useEnrollments";
 import { useSelectedCourse } from "@/hooks/useSelectedCourse";
 import { useTrackCourseLead } from "@/hooks/useTrackCourseLead";
 import { enrollInCourse, startFreeTrial } from "@/api/student/courses";
@@ -61,6 +61,10 @@ export default function CourseDetailPage() {
 
   const isEnrolled = enrollments.some((e) => (resolveCourse(e.courseId)?._id ?? e.courseId) === courseId);
   const isOnTrial = trials.some((t) => (resolveCourse(t.courseId)?._id ?? t.courseId) === courseId);
+  // R99: one free trial per course, ever — once used (ended or removed),
+  // only Enroll is offered.
+  const { usedTrialCourseIds } = useUsedTrials(userId);
+  const trialUsed = !isOnTrial && usedTrialCourseIds.includes(courseId);
 
   const [unlockCode, setUnlockCode] = useState("");
 
@@ -286,7 +290,7 @@ export default function CourseDetailPage() {
                   {enrollMutation.isPending ? "Enrolling..." : "Enroll now"}
                 </Button>
 
-                {!isOnTrial && (
+                {!isOnTrial && !trialUsed && (
                   <Button
                     variant="outline"
                     className="w-full"
@@ -299,6 +303,11 @@ export default function CourseDetailPage() {
                 {isOnTrial && (
                   <p className="text-center text-xs text-muted-foreground">
                     You&apos;re currently on a free trial of this course.
+                  </p>
+                )}
+                {trialUsed && (
+                  <p className="text-center text-xs text-muted-foreground">
+                    You&apos;ve used your free trial for this course.
                   </p>
                 )}
               </>
