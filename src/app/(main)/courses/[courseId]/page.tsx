@@ -1,5 +1,6 @@
 "use client";
 import { CoursePrice } from "@/components/courses/course-price";
+import { KnowYourTeacher } from "@/components/courses/know-your-teacher";
 
 import { useState } from "react";
 import { useParams, useRouter } from "next/navigation";
@@ -227,6 +228,9 @@ export default function CourseDetailPage() {
             </CardContent>
           </Card>
         )}
+
+        {/* Know Your Teacher (as the mobile app, 2026-11-18). */}
+        <KnowYourTeacher courseId={courseId} />
 
         {course.subjects && course.subjects.length > 0 && (
           <Card>
