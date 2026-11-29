@@ -152,3 +152,11 @@ export const postModuleComment = async (
   );
   return res.data;
 };
+
+// A live class recording's short-lived signed URL (as mobile), so the web
+// plays it in-page instead of linking to the stored file.
+export const getLiveClassRecordingUrl = async (liveClassId: string): Promise<{ signedUrl: string; expiresIn: number }> => {
+  const res = await api.get(`/learn/live-classes/${liveClassId}/recording-url`);
+  if (!res.data?.success) throw new Error(res.data?.message || "No recording available");
+  return res.data.data;
+};

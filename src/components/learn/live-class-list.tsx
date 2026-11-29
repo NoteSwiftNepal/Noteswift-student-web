@@ -14,6 +14,7 @@ import type { LiveClass } from "@/types/live-class";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { VisuallyHidden } from "@/components/ui/visually-hidden";
 import { EnrollFirst } from "@/components/access/enroll-first";
+import { RecordingPlayerDialog } from "./recording-player-dialog";
 import { useSelectedCourse } from "@/hooks/useSelectedCourse";
 
 function formatScheduledAt(iso: string | null): string {
@@ -40,7 +41,7 @@ function formatRelative(iso: string): string {
   return new Date(iso).toLocaleDateString([], { month: "short", day: "numeric" });
 }
 
-function LiveClassRow({ liveClass, onJoin }: { liveClass: LiveClass; onJoin: (lc: LiveClass) => void }) {
+function LiveClassRow({ liveClass, onJoin, onWatch }: { liveClass: LiveClass; onJoin: (lc: LiveClass) => void; onWatch: (lc: LiveClass) => void }) {
   const isOngoing = liveClass.status === "ongoing";
   const isCompleted = liveClass.status === "completed";
   return (
@@ -77,12 +78,13 @@ function LiveClassRow({ liveClass, onJoin }: { liveClass: LiveClass; onJoin: (lc
             {isCompleted ? "Watch recording" : "Join"}
           </Button>
         ) : isCompleted ? (
-          <Button size="sm" variant="outline" disabled={!liveClass.recordingUrl} asChild={!!liveClass.recordingUrl}>
+          // Played in the page with a short-lived link (no longer the stored file in a new tab).
+          <Button size="sm" variant="outline" disabled={!liveClass.recordingUrl} onClick={() => onWatch(liveClass)}>
             {liveClass.recordingUrl ? (
-              <a href={liveClass.recordingUrl} target="_blank" rel="noreferrer">
+              <>
                 <PlayCircle className="size-4" />
                 Watch recording
-              </a>
+              </>
             ) : (
               <span>No recording</span>
             )}
@@ -112,6 +114,7 @@ export function LiveClassList() {
   const [dialogOpen, setDialogOpen] = useState(false);
   // R93: a class of a course whose trial or temporary access ended asks to enroll instead.
   const [lockedClass, setLockedClass] = useState<LiveClass | null>(null);
+  const [watching, setWatching] = useState<LiveClass | null>(null);
   const { lockOf } = useSelectedCourse();
 
   // Root cause of the blank-panel bug: LiveClass.status is really
@@ -159,7 +162,7 @@ export function LiveClassList() {
               <h2 className="mb-3 text-h2 text-foreground">Happening now</h2>
               <div className="space-y-3">
                 {ongoing.map((lc) => (
-                  <LiveClassRow key={lc.id} liveClass={lc} onJoin={handleJoinClick} />
+                  <LiveClassRow key={lc.id} liveClass={lc} onJoin={handleJoinClick} onWatch={setWatching} />
                 ))}
               </div>
             </section>
@@ -170,7 +173,7 @@ export function LiveClassList() {
               <h2 className="mb-3 text-h2 text-foreground">Scheduled</h2>
               <div className="space-y-3">
                 {scheduled.map((lc) => (
-                  <LiveClassRow key={lc.id} liveClass={lc} onJoin={handleJoinClick} />
+                  <LiveClassRow key={lc.id} liveClass={lc} onJoin={handleJoinClick} onWatch={setWatching} />
                 ))}
               </div>
             </section>
@@ -181,7 +184,7 @@ export function LiveClassList() {
               <h2 className="mb-3 text-h2 text-foreground">Completed</h2>
               <div className="space-y-3">
                 {completed.map((lc) => (
-                  <LiveClassRow key={lc.id} liveClass={lc} onJoin={handleJoinClick} />
+                  <LiveClassRow key={lc.id} liveClass={lc} onJoin={handleJoinClick} onWatch={setWatching} />
                 ))}
               </div>
             </section>
@@ -190,6 +193,7 @@ export function LiveClassList() {
       )}
 
       <JoinLiveClassDialog liveClass={selected} open={dialogOpen} onOpenChange={setDialogOpen} />
+      <RecordingPlayerDialog liveClassId={watching?.id ?? null} title={watching?.title || "Recording"} onClose={() => setWatching(null)} />
       <Dialog open={!!lockedClass} onOpenChange={(open) => !open && setLockedClass(null)}>
         <DialogContent className="sm:max-w-md">
           <VisuallyHidden>

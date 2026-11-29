@@ -1,7 +1,9 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { FileQuestion, Video, FileText, ExternalLink } from "lucide-react";
+import { useState } from "react";
+import { FileQuestion, Video, FileText, Eye, Smartphone } from "lucide-react";
+import { ContentViewerDialog } from "./content-viewer-dialog";
 import { getCourseResources, type CourseResource, type ResourceType } from "@/api/student/resources";
 import { Skeleton } from "@/components/ui/skeleton";
 import { InlineError } from "@/components/inline-error";
@@ -27,7 +29,10 @@ function formatFileSize(bytes?: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+const isPdf = (r: CourseResource) => r.mimeType === "application/pdf" || /\.pdf($|\?)/i.test(r.fileName || r.fileUrl || "");
+
 export function ResourcesTab({ courseId }: { courseId: string }) {
+  const [open, setOpen] = useState<CourseResource | null>(null);
   const { data, isPending, isError, refetch } = useQuery({
     queryKey: ["course-resources", courseId],
     queryFn: async () => {
@@ -71,13 +76,16 @@ export function ResourcesTab({ courseId }: { courseId: string }) {
       <div className="space-y-2">
         {resources.map((resource) => {
           const Icon = resourceIcon(resource);
+          // View only (2026-11-29): a PDF opens in the in-app viewer; anything
+          // else isn't linked on the web (it used to be a direct file link).
+          const viewable = isPdf(resource);
           return (
-            <a
+            <button
+              type="button"
               key={resource._id}
-              href={resource.fileUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="flex items-center gap-3 rounded-xl border border-border bg-card p-3.5 transition-shadow hover:shadow-md"
+              onClick={viewable ? () => setOpen(resource) : undefined}
+              disabled={!viewable}
+              className="flex w-full items-center gap-3 rounded-xl border border-border bg-card p-3.5 text-left transition-shadow enabled:hover:shadow-md disabled:cursor-default"
             >
               <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
                 <Icon className="size-5" />
@@ -90,11 +98,18 @@ export function ResourcesTab({ courseId }: { courseId: string }) {
                   {resource.fileSize ? ` · ${formatFileSize(resource.fileSize)}` : ""}
                 </p>
               </div>
-              <ExternalLink className="size-4 shrink-0 text-muted-foreground" />
-            </a>
+              {viewable ? (
+                <Eye className="size-4 shrink-0 text-muted-foreground" />
+              ) : (
+                <span className="flex shrink-0 items-center gap-1 text-caption text-muted-foreground">
+                  <Smartphone className="size-3.5" /> In the app
+                </span>
+              )}
+            </button>
           );
         })}
       </div>
+      <ContentViewerDialog open={!!open} onOpenChange={(o) => !o && setOpen(null)} title={open?.title || "Resource"} fileUrl={open?.fileUrl} />
     </div>
   );
 }

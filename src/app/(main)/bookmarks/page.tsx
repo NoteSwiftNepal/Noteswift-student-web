@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Bookmark, ExternalLink, Trash2 } from "lucide-react";
+import { Bookmark, Eye, Trash2 } from "lucide-react";
 import { useBookmarkStore } from "@/stores/bookmarkStore";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,11 +15,13 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import type { BookmarkedFile } from "@/stores/bookmarkStore";
+import { ContentViewerDialog } from "@/components/learn/content-viewer-dialog";
 
 export default function BookmarksPage() {
   const bookmarks = useBookmarkStore((s) => s.bookmarks);
   const removeBookmark = useBookmarkStore((s) => s.removeBookmark);
   const [pendingDelete, setPendingDelete] = useState<BookmarkedFile | null>(null);
+  const [viewing, setViewing] = useState<BookmarkedFile | null>(null);
 
   return (
     <div className="space-y-6">
@@ -50,10 +52,9 @@ export default function BookmarksPage() {
                 </p>
               </div>
               <div className="flex shrink-0 items-center gap-2">
-                <Button asChild size="icon" variant="outline">
-                  <a href={b.fileUrl} target="_blank" rel="noreferrer">
-                    <ExternalLink className="size-4" />
-                  </a>
+                {/* View only (2026-11-29): opens in the in-app viewer, not as a file link. */}
+                <Button size="icon" variant="outline" onClick={() => setViewing(b)} aria-label={`View ${b.fileName}`}>
+                  <Eye className="size-4" />
                 </Button>
                 <Button variant="outline" size="icon" className="text-destructive" onClick={() => setPendingDelete(b)}>
                   <Trash2 className="size-4" />
@@ -85,6 +86,7 @@ export default function BookmarksPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      <ContentViewerDialog open={!!viewing} onOpenChange={(o) => !o && setViewing(null)} title={viewing?.fileName || "File"} fileUrl={viewing?.fileUrl} />
     </div>
   );
 }

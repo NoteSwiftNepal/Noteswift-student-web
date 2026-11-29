@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { CloudDownload, FileText, Trash2, Video } from "lucide-react";
 import { useDownloads } from "@/hooks/queries/useDownloads";
+import { ContentViewerDialog } from "./content-viewer-dialog";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -46,6 +47,7 @@ export function DownloadsList() {
   const { downloads, downloadsLoading, error, refetch, removeDownload } = useDownloads();
   const [activeTab, setActiveTab] = useState<Tab>("all");
   const [pendingDelete, setPendingDelete] = useState<DownloadRecord | null>(null);
+  const [viewing, setViewing] = useState<DownloadRecord | null>(null);
 
   const filtered =
     activeTab === "all"
@@ -104,13 +106,14 @@ export function DownloadsList() {
                 {dl.chapter && <p className="mt-0.5 truncate text-caption text-muted-foreground">Chapter: {dl.chapter}</p>}
               </div>
               <div className="flex shrink-0 items-center gap-2">
-                {dl.fileUri && (
-                  <Button asChild size="sm">
-                    <a href={dl.fileUri} target="_blank" rel="noreferrer">
-                      {isVideo(dl.fileType) ? "Play" : "View"}
-                    </a>
+                {/* View only (2026-11-29): a PDF opens in the in-app viewer;
+                    an offline video belongs to the phone app that saved it. */}
+                {dl.fileUri && !isVideo(dl.fileType) && (
+                  <Button size="sm" onClick={() => setViewing(dl)}>
+                    View
                   </Button>
                 )}
+                {isVideo(dl.fileType) && <span className="text-caption text-muted-foreground">In the app</span>}
                 <Button variant="outline" size="icon" className="text-destructive" onClick={() => setPendingDelete(dl)}>
                   <Trash2 className="size-4" />
                 </Button>
@@ -141,6 +144,7 @@ export function DownloadsList() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      <ContentViewerDialog open={!!viewing} onOpenChange={(o) => !o && setViewing(null)} title={viewing?.fileName || "File"} fileUrl={viewing?.fileUri} />
     </div>
   );
 }
