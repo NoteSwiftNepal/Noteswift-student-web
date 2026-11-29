@@ -13,8 +13,11 @@ import { InlineError } from "@/components/inline-error";
 import { EmptyState } from "@/components/ui/empty-state";
 import { cn } from "@/lib/utils";
 import { SectionHeader } from "./section-header";
+import { sortByClassLevel } from "@/lib/courseOrder";
 
-const FILTERS = ["All", "SEE", "+2", "Bachelor", "CTEVT", "Free", "Paid"] as const;
+
+// Bachelor and CTEVT dropped (as the mobile app, 2026-11-20).
+const FILTERS = ["All", "SEE", "+2", "Free", "Paid"] as const;
 type Filter = (typeof FILTERS)[number];
 
 // Replaces the old enrolled-only "My Courses" section. Mobile's home page
@@ -41,7 +44,8 @@ export function CourseCatalogSection() {
   );
 
   const filtered = useMemo(() => {
-    const published = courses.filter((c) => c.status === "Published");
+    // Class 10 first, then 11, then 12 (lib/courseOrder.ts).
+    const published = sortByClassLevel(courses.filter((c) => c.status === "Published"));
     switch (filter) {
       case "All":
         return published;

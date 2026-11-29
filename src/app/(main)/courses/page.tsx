@@ -12,6 +12,8 @@ import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 import { InlineError } from "@/components/inline-error";
+import { sortByClassLevel } from "@/lib/courseOrder";
+
 
 type Tab = "all" | "free" | "pro" | "enrolled";
 
@@ -31,7 +33,8 @@ function CoursesPageContent() {
   );
 
   const filtered = useMemo(() => {
-    let list = courses.filter((c) => c.status === "Published");
+    // Class 10 first, then 11, then 12 (lib/courseOrder.ts), as the mobile app.
+    let list = sortByClassLevel(courses.filter((c) => c.status === "Published"));
     if (tab === "free") list = list.filter((c) => c.type === "free");
     if (tab === "pro") list = list.filter((c) => c.type === "pro" || c.type === "featured");
     if (tab === "enrolled") list = list.filter((c) => enrolledIds.has(c._id));
