@@ -13,7 +13,7 @@ import { toast } from "@/hooks/use-toast";
 
 // The student's successful payments, each with its breakdown and a PDF receipt.
 
-const METHOD_LABELS: Record<string, string> = { fonepay: "Fonepay", "esewa-gateway": "eSewa", connectips: "connectIPS" };
+const METHOD_LABELS: Record<string, string> = { fonepay: "Fonepay", "esewa-gateway": "eSewa", connectips: "connectIPS", cash: "Cash", "esewa-personal": "eSewa", "bank-transfer": "Bank transfer", other: "Other" };
 
 const money = (n: number) => `Rs. ${Number(n || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const dateTime = (iso: string) =>
