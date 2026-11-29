@@ -16,6 +16,8 @@ export interface LiveClass {
   teacherData: LiveClassTeacherData | null;
   subject: string;
   module?: string;
+  /** "Lecture 2": the number the teacher picked, else read from the title. */
+  lectureLabel?: string | null;
   roomId: string;
   courseId: string;
   courseName?: string;

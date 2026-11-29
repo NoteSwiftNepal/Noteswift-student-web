@@ -7,6 +7,7 @@ import { getCourseId } from "@/lib/course";
 import { PromoCarousel } from "@/components/dashboard/promo-carousel";
 import { StatsOverview } from "@/components/dashboard/stats-overview";
 import { TodaysClassesSection } from "@/components/dashboard/todays-classes-section";
+import { useTodaysLiveClasses } from "@/hooks/useTodaysLiveClasses";
 import { CourseCatalogSection } from "@/components/dashboard/course-catalog-section";
 import { WelcomeCoursesDialog } from "@/components/dashboard/welcome-courses-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -30,6 +31,7 @@ export default function DashboardPage() {
 
   const { dashboardData, dashboardLoading, error, refetch } = useDashboard(scopedCourseId);
   const streak = user?.currentStreak ?? 0;
+  const { classes: todaysClasses } = useTodaysLiveClasses();
 
   return (
     <div className="space-y-8 lg:space-y-12">
@@ -56,7 +58,8 @@ export default function DashboardPage() {
         />
       ) : null}
 
-      <TodaysClassesSection classes={dashboardData?.liveClassesToday ?? []} />
+      {/* Every enrolled and free-trial course's classes today, not only the selected course's. */}
+      <TodaysClassesSection classes={todaysClasses} />
 
       <CourseCatalogSection />
 

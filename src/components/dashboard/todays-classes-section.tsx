@@ -10,7 +10,8 @@ import { cn } from "@/lib/utils";
 import type { DashboardLiveClass } from "@/types/dashboard";
 import { SectionHeader } from "./section-header";
 import { useAuthStore } from "@/stores/authStore";
-import { useEnrollments } from "@/hooks/queries/useEnrollments";
+import { useEnrollments, useTrials } from "@/hooks/queries/useEnrollments";
+import { isTrialRunning } from "@/lib/courseLock";
 
 // Today's Classes cards (owner's design, 2026-11-24, same as the mobile app):
 // the teacher's photo on the left; the subject, the lecture number and the
@@ -159,10 +160,14 @@ export function TodaysClassesSection({ classes }: { classes: DashboardLiveClass[
   const router = useRouter();
   const userId = useAuthStore((s) => s.user?.id);
   const { enrollments, enrollmentsLoading, error } = useEnrollments(userId);
-  // Live classes only come with an active enrollment (a trial doesn't include
-  // them), so a student with none is told how to get them (as mobile). Only
-  // once the list has really loaded; otherwise the usual empty text stays.
-  const notEnrolled = !enrollmentsLoading && !error && enrollments.filter((e) => e.isActive !== false).length === 0;
+  const { trials, trialsLoading } = useTrials(userId);
+  // Live classes come with an active enrollment or (2026-11-29) a running free
+  // trial, so a student with neither is told how to get them. Only once both
+  // lists have really loaded; otherwise the usual empty text stays.
+  const notEnrolled =
+    !enrollmentsLoading && !trialsLoading && !error &&
+    enrollments.filter((e) => e.isActive !== false).length === 0 &&
+    !trials.some((t) => isTrialRunning(t));
   // The header link opens the weekly class routine (as mobile, 2026-11-24).
   const header = <SectionHeader title="Today's Classes" href="/learn/routine" linkLabel="Class Routine" />;
 
