@@ -2,9 +2,9 @@
 
 import "@livekit/components-styles";
 import { useEffect, useRef, useState } from "react";
-import { Track } from "livekit-client";
-import { LiveKitRoom, ParticipantTile, RoomAudioRenderer, useTracks } from "@livekit/components-react";
-import { Maximize, Minimize, Video as VideoIcon } from "lucide-react";
+import { ConnectionQuality, ConnectionState, RoomEvent, Track, type Participant } from "livekit-client";
+import { LiveKitRoom, ParticipantTile, RoomAudioRenderer, useConnectionState, useRoomContext, useTracks } from "@livekit/components-react";
+import { Loader2, Maximize, Minimize, Video as VideoIcon } from "lucide-react";
 import { RoomControls } from "./room-controls";
 import { ReactionsOverlay } from "./reactions-overlay";
 import { Button } from "@/components/ui/button";
@@ -20,17 +20,77 @@ import { Button } from "@/components/ui/button";
 // own never-published camera was exactly the "pointless second tile" bug.
 // Filtering out the local participant is what actually fixes it — removing
 // the auto-publish props alone is not enough.
+const isTeacherParticipant = (p: Participant) => p.attributes?.role === "teacher" || p.identity.toLowerCase().includes("teacher");
+// The teacher's OBS stream joins as its own participant "obs-<classId>".
+const isObsParticipant = (p: Participant) => p.identity.startsWith("obs-");
+const initials = (name?: string) =>
+  (name || "").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join("") || "T";
+
+// Teacher presence (as the mobile app, 2026-10-05). While the teacher's
+// connection is down their video is frozen/black (LiveKit keeps them for a
+// while, connection quality "lost") or gone; after 3s of that, and with no
+// live OBS stream, the video area says they may be back any moment instead.
+// The student's own reconnect shows "Reconnecting…" instead.
+function useTeacherPresence() {
+  const room = useRoomContext();
+  const connectionState = useConnectionState();
+  const [, setTick] = useState(0);
+  const teacherSeen = useRef(false);
+  const [showAway, setShowAway] = useState(false);
+
+  useEffect(() => {
+    const bump = () => setTick((n) => n + 1);
+    const events = [
+      RoomEvent.ParticipantConnected,
+      RoomEvent.ParticipantDisconnected,
+      RoomEvent.ConnectionQualityChanged,
+      RoomEvent.ParticipantAttributesChanged,
+      RoomEvent.TrackPublished,
+      RoomEvent.TrackUnpublished,
+      RoomEvent.TrackSubscribed,
+      RoomEvent.TrackUnsubscribed,
+      RoomEvent.TrackMuted,
+      RoomEvent.TrackUnmuted,
+    ] as const;
+    events.forEach((e) => room.on(e, bump));
+    return () => {
+      events.forEach((e) => room.off(e, bump));
+    };
+  }, [room]);
+
+  const remotes = Array.from(room.remoteParticipants.values());
+  const teacher = remotes.find(isTeacherParticipant);
+  const obsLive = remotes.some((p) => isObsParticipant(p) && Array.from(p.videoTrackPublications.values()).some((pub) => !!pub.track && !pub.isMuted));
+  const away = connectionState === ConnectionState.Connected && !obsLive && (!teacher || teacher.connectionQuality === ConnectionQuality.Lost);
+  if (teacher) teacherSeen.current = true;
+
+  // Debounced so a momentary dip or a quick rejoin doesn't flash it.
+  useEffect(() => {
+    if (!away) {
+      setShowAway(false);
+      return;
+    }
+    const t = setTimeout(() => setShowAway(true), 3000);
+    return () => clearTimeout(t);
+  }, [away]);
+
+  return { reconnecting: connectionState === ConnectionState.Reconnecting, showAway, teacherSeen: teacherSeen.current };
+}
+
 function RoomLayout({
   handRaised,
   onToggleHand,
   onLeave,
+  teacherName,
 }: {
   handRaised: boolean;
   onToggleHand: () => void;
   onLeave: () => void;
+  teacherName?: string;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const presence = useTeacherPresence();
 
   const tracks = useTracks(
     [
@@ -79,6 +139,24 @@ function RoomLayout({
             <p className="text-sm">Waiting for teacher&apos;s video...</p>
           </div>
         )}
+        {presence.reconnecting ? (
+          <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-zinc-950/80 text-zinc-200" role="status">
+            <Loader2 className="size-8 animate-spin" />
+            <p className="text-sm font-medium">Reconnecting…</p>
+          </div>
+        ) : presence.showAway ? (
+          <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-zinc-950 px-6 text-center" role="status">
+            <div className="flex size-20 items-center justify-center rounded-full bg-zinc-800 text-2xl font-bold text-zinc-200">{initials(teacherName)}</div>
+            {presence.teacherSeen ? (
+              <>
+                <p className="text-base font-semibold text-white">Teacher got disconnected</p>
+                <p className="text-sm text-zinc-400">They might be back any moment. Stay in the class.</p>
+              </>
+            ) : (
+              <p className="text-base font-semibold text-white">Waiting for the teacher to join</p>
+            )}
+          </div>
+        ) : null}
         <ReactionsOverlay />
         <Button
           type="button"
@@ -110,9 +188,11 @@ export function VideoRoom({
   onLeave,
   onDisconnected,
   onError,
+  teacherName,
 }: {
   serverUrl: string;
   token: string;
+  teacherName?: string;
   handRaised: boolean;
   onToggleHand: () => void;
   onLeave: () => void;
@@ -130,7 +210,7 @@ export function VideoRoom({
       onError={onError}
       className="h-full"
     >
-      <RoomLayout handRaised={handRaised} onToggleHand={onToggleHand} onLeave={onLeave} />
+      <RoomLayout handRaised={handRaised} onToggleHand={onToggleHand} onLeave={onLeave} teacherName={teacherName} />
     </LiveKitRoom>
   );
 }

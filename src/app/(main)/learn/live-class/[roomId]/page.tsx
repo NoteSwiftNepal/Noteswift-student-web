@@ -155,6 +155,7 @@ export default function LiveClassRoomPage() {
             onToggleHand={handRaised ? lowerHand : raiseHand}
             onLeave={handleLeave}
             onDisconnected={handleLeave}
+            teacherName={tokenResult.liveClass?.teacherName}
           />
         </div>
 
