@@ -14,7 +14,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 // scarce. Having it here too is a genuine improvement, not a duplication of
 // logic, since both read/write the exact same hook/field.
 export function CurrentlyLearningCard() {
-  const { selectedCourse, enrolledCourses, enrollmentsLoading, selectCourse, selectingCourse } = useSelectedCourse();
+  const { selectedCourse, enrolledCourses, enrollmentsLoading, selectCourse, selectingCourse, accessOf } = useSelectedCourse();
+  // Shown after the course name: a free trial, temporary access, or (R93) one that ended.
+  const tag = (id: string) => ({ trial: " · Trial", temporary: " · Temporary", locked: " · Ended", enrolled: "" } as const)[accessOf(id) ?? "enrolled"];
 
   if (enrollmentsLoading || enrolledCourses.length === 0) {
     return null;
@@ -47,6 +49,7 @@ export function CurrentlyLearningCard() {
               {enrolledCourses.map((c) => (
                 <SelectItem key={getCourseId(c)} value={getCourseId(c)}>
                   {c.title}
+                  {tag(getCourseId(c))}
                 </SelectItem>
               ))}
             </SelectContent>

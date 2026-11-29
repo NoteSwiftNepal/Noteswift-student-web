@@ -5,7 +5,7 @@ import { useEnrollments, useLockedCourses, useTrials } from "@/hooks/queries/use
 import { useCourses } from "@/hooks/queries/useCourses";
 import { selectCourse as apiSelectCourse } from "@/api/student/courses";
 import { resolveCourse, getCourseId } from "@/lib/course";
-import { isPaidCourse, isTrialRunning, type CourseAccess, type CourseLock } from "@/lib/courseLock";
+import { isPaidCourse, isTrialRunning, type CourseAccess, type CourseLock, type TeacherHelpLock } from "@/lib/courseLock";
 import type { Course } from "@/types/course";
 
 // The single "which course is the student currently learning" mechanism —
@@ -44,7 +44,7 @@ export function useSelectedCourse() {
       access.set(id, kind);
       list.push(course);
     };
-    enrollments.filter((e) => e.isActive !== false).forEach((e) => add(resolveCourse(e.courseId), "enrolled"));
+    enrollments.filter((e) => e.isActive !== false).forEach((e) => add(resolveCourse(e.courseId), e.isTemporary ? "temporary" : "enrolled"));
     trials.filter((t) => isTrialRunning(t)).forEach((t) => add(resolveCourse(t.courseId), "trial"));
     lockedCourses.forEach((l) => {
       const course = catalog.find((c) => getCourseId(c) === l.courseId);
@@ -60,7 +60,7 @@ export function useSelectedCourse() {
       if (match) return match;
     }
     const first = (kind: CourseAccess) => enrolledCourses.find((c) => access.get(getCourseId(c)) === kind);
-    return first("enrolled") ?? first("trial") ?? first("locked") ?? null;
+    return first("enrolled") ?? first("temporary") ?? first("trial") ?? first("locked") ?? null;
   }, [user?.selectedCourseId, enrolledCourses, access]);
 
   const accessOf = useCallback((courseId: string | null | undefined): CourseAccess | null => (courseId ? access.get(courseId) ?? null : null), [access]);
@@ -75,6 +75,34 @@ export function useSelectedCourse() {
     },
     [access, lockedCourses, enrolledCourses]
   );
+
+  /** The selected course's free trial or temporary access end, for the countdown strip. */
+  const accessEnd = useMemo((): { kind: "trial" | "temporary"; endsAt: number } | null => {
+    if (!selectedCourse) return null;
+    const id = getCourseId(selectedCourse);
+    const kind = access.get(id);
+    if (kind === "temporary") {
+      const e = enrollments.find((en) => resolveCourse(en.courseId) && getCourseId(resolveCourse(en.courseId)!) === id && en.isActive !== false);
+      return e?.temporaryEndsAt ? { kind: "temporary", endsAt: new Date(e.temporaryEndsAt).getTime() } : null;
+    }
+    if (kind === "trial") {
+      const t = trials.find((tr) => resolveCourse(tr.courseId) && getCourseId(resolveCourse(tr.courseId)!) === id && isTrialRunning(tr));
+      return t ? { kind: "trial", endsAt: new Date(t.trialExpiresAt).getTime() } : null;
+    }
+    return null;
+  }, [selectedCourse, access, enrollments, trials]);
+
+  /** Whether the selected course lets the student ask teachers, and why not. */
+  const teacherHelpLock = useMemo((): TeacherHelpLock => {
+    if (!selectedCourse) return { locked: false };
+    const id = getCourseId(selectedCourse);
+    const kind = access.get(id);
+    const courseTitle = selectedCourse.title || "this course";
+    if (kind === "temporary") return { locked: true, reason: "temporary", courseId: id, courseTitle };
+    // Free courses have no trial and nothing to pay.
+    if (kind === "trial" && isPaidCourse(selectedCourse)) return { locked: true, reason: "trial", courseId: id, courseTitle };
+    return { locked: false };
+  }, [selectedCourse, access]);
 
   const mutation = useMutation({
     mutationFn: (courseId: string) => apiSelectCourse(courseId),
@@ -95,6 +123,8 @@ export function useSelectedCourse() {
     accessOf,
     lockOf,
     selectedLock: lockOf(selectedCourse ? getCourseId(selectedCourse) : null),
+    accessEnd,
+    teacherHelpLock,
     selectCourse: mutation.mutate,
     selectingCourse: mutation.isPending,
   };

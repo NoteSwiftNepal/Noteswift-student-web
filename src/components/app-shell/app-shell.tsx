@@ -7,6 +7,7 @@ import { NotificationBell } from "@/components/notification-bell";
 import { UserAvatarLink } from "./user-avatar-link";
 import { CourseSwitcher } from "./course-switcher";
 import { TrialEndedDialog } from "@/components/courses/trial-ended-dialog";
+import { AccessCountdown } from "@/components/access/access-countdown";
 import { useUIStore } from "@/stores/uiStore";
 import { cn } from "@/lib/utils";
 
@@ -45,6 +46,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           <NotificationBell />
           <UserAvatarLink />
         </div>
+        {/* R92: free trial / temporary access countdown for the selected course. */}
+        <AccessCountdown />
         {/* Content container (§3) — content stretched full-bleed on
             ultra-wide monitors before this. 1280px is the default cap; the
             test-attempt and live-class room screens opt into 1440px on

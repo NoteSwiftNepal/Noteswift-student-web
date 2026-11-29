@@ -21,6 +21,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { cn } from "@/lib/utils";
 
 import { CourseLockGate } from "@/components/access/enroll-first";
+import { PayForTeacherHelp } from "@/components/access/pay-for-teacher-help";
 function timeAgo(iso: string): string {
   const date = new Date(iso);
   const now = new Date();
@@ -37,7 +38,7 @@ function timeAgo(iso: string): string {
 function ConversationListPanel() {
   const router = useRouter();
   const pathname = usePathname();
-  const { selectedCourse, enrolledCourses: courses } = useSelectedCourse();
+  const { selectedCourse, enrolledCourses: courses, teacherHelpLock } = useSelectedCourse();
   const { connectionState, refreshConversations } = useDirectChatSocketContext();
   const conversations = useDirectChatStore((s) => s.conversations);
   const [loading, setLoading] = useState(true);
@@ -77,7 +78,9 @@ function ConversationListPanel() {
           </Button>
           <h1 className="truncate text-h3 text-foreground">Teacher Chat</h1>
         </div>
-        <Button
+        {/* Trial and temporary students pay first to start a conversation;
+            one a teacher already started stays open. */}
+        {!teacherHelpLock.locked && <Button
           size="icon"
           variant="outline"
           className="shrink-0"
@@ -88,7 +91,7 @@ function ConversationListPanel() {
           aria-label="New conversation"
         >
           <Plus className="size-4" />
-        </Button>
+        </Button>}
       </div>
 
       {connectionState !== "connected" && (
@@ -99,6 +102,11 @@ function ConversationListPanel() {
       )}
 
       <div className="flex-1 overflow-y-auto p-3">
+        {teacherHelpLock.locked && (
+          <div className="mb-3">
+            <PayForTeacherHelp lock={teacherHelpLock} />
+          </div>
+        )}
         {loading ? (
           <div className="space-y-3">
             {[1, 2, 3].map((i) => (
@@ -108,7 +116,7 @@ function ConversationListPanel() {
         ) : loadError ? (
           <InlineError message="Couldn't load conversations." onRetry={load} />
         ) : conversations.length === 0 ? (
-          <div className="flex flex-col items-center gap-2 py-12 text-center text-muted-foreground">
+          teacherHelpLock.locked ? null : <div className="flex flex-col items-center gap-2 py-12 text-center text-muted-foreground">
             <MessagesSquare className="size-8" />
             <p className="text-body-sm">No conversations yet. Start one with a teacher.</p>
           </div>

@@ -11,7 +11,7 @@
 import type { Course } from "@/types/course";
 import type { LockedCourse } from "@/api/student/courses";
 
-export type CourseAccess = "enrolled" | "trial" | "locked";
+export type CourseAccess = "enrolled" | "temporary" | "trial" | "locked";
 
 export type CourseLock =
   | { locked: false }
@@ -26,6 +26,18 @@ export function lockReason(lock: Extract<CourseLock, { locked: true }>): string 
   if (lock.kind === "trial") return `Your free trial of ${lock.courseTitle} has ended.`;
   if (lock.kind === "temporary") return `Your temporary access to ${lock.courseTitle} has ended.`;
   return `You don't have access to ${lock.courseTitle} right now.`;
+}
+
+/**
+ * Asking teachers is part of a paid course (mobile's lib/teacherHelpAccess.ts):
+ * a student on a free trial of a paid course, or with temporary access, sees
+ * a "pay first" card instead of the ways to reach a teacher. Lessons are not affected.
+ */
+export type TeacherHelpLock = { locked: false } | { locked: true; reason: "trial" | "temporary"; courseId: string; courseTitle: string };
+
+export function teacherHelpMessage(lock: Extract<TeacherHelpLock, { locked: true }>) {
+  const access = lock.reason === "trial" ? "You're on a free trial of" : "You have temporary access to";
+  return `${access} ${lock.courseTitle}. Pay for the course to ask your teachers questions and get guidance made for you.`;
 }
 
 /** A trial still running: active and not past its end. */

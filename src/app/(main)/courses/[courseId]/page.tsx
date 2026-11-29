@@ -59,7 +59,10 @@ export default function CourseDetailPage() {
   // instead of the one they just unlocked.
   const { selectCourse } = useSelectedCourse();
 
-  const isEnrolled = enrollments.some((e) => (resolveCourse(e.courseId)?._id ?? e.courseId) === courseId);
+  const enrollment = enrollments.find((e) => (resolveCourse(e.courseId)?._id ?? e.courseId) === courseId);
+  // Temporary access (a CRM grant or an unverified bill) isn't paid for yet: offer to pay.
+  const temporaryAccess = !!enrollment?.isTemporary;
+  const isEnrolled = !!enrollment && !temporaryAccess;
   const isOnTrial = trials.some((t) => (resolveCourse(t.courseId)?._id ?? t.courseId) === courseId);
   // R99: one free trial per course, ever — once used (ended or removed),
   // only Enroll is offered.
@@ -102,7 +105,7 @@ export default function CourseDetailPage() {
         return;
       }
       invalidateCourseAccess();
-      toast({ title: "Free trial started!", description: "You now have 3 days to explore this course." });
+      toast({ title: "Free trial started!", description: "You now have 5 days to explore this course." });
       selectCourse(courseId);
       router.push("/learn");
     },
@@ -279,7 +282,16 @@ export default function CourseDetailPage() {
               {isFree ? "Free" : <CoursePrice course={course} />}
             </p>
 
-            {isEnrolled ? (
+            {temporaryAccess ? (
+              <>
+                <Button className="w-full" onClick={() => router.push(`/courses/${courseId}/checkout`)}>
+                  Pay for this course
+                </Button>
+                <p className="text-center text-xs text-muted-foreground">
+                  You have temporary access. Pay to keep it and to ask your teachers.
+                </p>
+              </>
+            ) : isEnrolled ? (
               <Button className="w-full" disabled>
                 Already enrolled
               </Button>
@@ -302,7 +314,7 @@ export default function CourseDetailPage() {
                     onClick={() => trialMutation.mutate()}
                     disabled={trialMutation.isPending}
                   >
-                    {trialMutation.isPending ? "Starting trial..." : "Start 3-day free trial"}
+                    {trialMutation.isPending ? "Starting trial..." : "Start 5-day free trial"}
                   </Button>
                 )}
                 {isOnTrial && (
@@ -322,7 +334,7 @@ export default function CourseDetailPage() {
           </CardContent>
         </Card>
 
-        {!isEnrolled && (
+        {!isEnrolled && !temporaryAccess && (
           <Card>
             <CardContent className="space-y-3 p-5">
               <h2 className="text-sm font-bold text-foreground">Have an unlock code?</h2>

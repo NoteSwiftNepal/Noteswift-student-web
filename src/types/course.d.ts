@@ -65,6 +65,10 @@ export interface CourseEnrollment {
   isActive: boolean;
   completedAt?: string;
   lastAccessedAt: string;
+  // R72: temporary access (a CRM grant or an unverified bill). Lessons work;
+  // asking teachers needs the course paid for. temporaryEndsAt drives the countdown.
+  isTemporary?: boolean;
+  temporaryEndsAt?: string | null;
 }
 
 export interface TrialEnrollment {

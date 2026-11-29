@@ -23,6 +23,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import type { QuestionAttachment } from "@/types/question";
 
 import { CourseLockGate } from "@/components/access/enroll-first";
+import { TeacherHelpGate } from "@/components/access/pay-for-teacher-help";
 function AskDoubtContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -270,7 +271,10 @@ function AskDoubtPage() {
 export default function AskDoubtPageGated() {
   return (
     <CourseLockGate what="asking doubts">
-      <AskDoubtPage />
+      {/* Trial and temporary-access students pay first to ask teachers. */}
+      <TeacherHelpGate>
+        <AskDoubtPage />
+      </TeacherHelpGate>
     </CourseLockGate>
   );
 }

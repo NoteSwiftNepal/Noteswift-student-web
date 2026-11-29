@@ -65,6 +65,7 @@ export function CourseSwitcher({ compact = false }: { compact?: boolean }) {
               <Check className={cn("size-4 shrink-0", active ? "text-primary" : "invisible")} />
               <span className={cn("min-w-0 flex-1 truncate", active && "font-semibold")}>{course.title}</span>
               {/* A running free trial, or (R93) a trial / temporary access that ended. */}
+              {accessOf(id) === "temporary" && <span className="shrink-0 rounded-full bg-amber-500/10 px-2 py-0.5 text-caption text-amber-700">Temporary</span>}
               {accessOf(id) === "trial" && <span className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-caption text-primary">Trial</span>}
               {accessOf(id) === "locked" && <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-caption text-muted-foreground">Ended</span>}
             </DropdownMenuItem>

@@ -37,7 +37,8 @@ export default function CourseCheckoutPage() {
   const course = courses.find((c) => c._id === courseId);
 
   const { enrollments } = useEnrollments(userId);
-  const isEnrolled = enrollments.some((e) => (resolveCourse(e.courseId)?._id ?? e.courseId) === courseId);
+  // Temporary access (a CRM grant or an unverified bill) can still be paid for here.
+  const isEnrolled = enrollments.some((e) => (resolveCourse(e.courseId)?._id ?? e.courseId) === courseId && !e.isTemporary);
 
   // The breakdown shown here is the backend's quote; Fonepay initiate
   // recomputes it and charges the same total.
