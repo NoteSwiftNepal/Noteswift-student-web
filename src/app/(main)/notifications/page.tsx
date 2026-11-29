@@ -12,6 +12,8 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { InlineError } from "@/components/inline-error";
 import { cn } from "@/lib/utils";
+import { reportNotificationEvent } from "@/lib/notificationAnalytics";
+
 
 type FeedItem = {
   id: string;
@@ -20,6 +22,7 @@ type FeedItem = {
   type: string;
   timestamp: number;
   read: boolean;
+  image?: string;
 };
 
 function relativeTime(ts: number): string {
@@ -59,6 +62,7 @@ export default function NotificationsPage() {
         type: n.type,
         timestamp: new Date(n.sentAt || n.createdAt).getTime(),
         read: allMarkedRead || locallyRead.has(n._id) || !!n.read,
+        image: n.thumbnail || undefined,
       })),
     [notifications, locallyRead, allMarkedRead]
   );
@@ -155,7 +159,11 @@ export default function NotificationsPage() {
                   return (
                     <button
                       key={item.id}
-                      onClick={() => handleMarkRead(item.id)}
+                      onClick={() => {
+                        // Question updates aren't notifications (their id is the doubt's).
+                        if (item.type !== "question_answer") reportNotificationEvent({ event: "inbox_open", notificationId: item.id });
+                        handleMarkRead(item.id);
+                      }}
                       className={cn(
                         "flex w-full items-start gap-3.5 rounded-xl border border-border p-4 text-left transition-colors",
                         item.read ? "bg-secondary/30" : "bg-card"
@@ -169,6 +177,11 @@ export default function NotificationsPage() {
                           <p className={cn("text-sm", item.read ? "font-medium text-muted-foreground" : "font-bold text-foreground")}>{item.title}</p>
                           {!item.read && <span className="mt-1.5 size-2 shrink-0 rounded-full bg-primary" />}
                         </div>
+                        {/* Photo sent with the notification (admin broadcasts), as mobile. */}
+                        {item.image && (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={item.image} alt="" loading="lazy" className="mt-2 aspect-[2/1] w-full max-w-md rounded-lg bg-secondary object-cover" />
+                        )}
                         <p className={cn("mt-1 line-clamp-2 text-sm", item.read ? "text-muted-foreground" : "text-foreground/80")}>{item.message}</p>
                         <p className="mt-2 text-xs text-muted-foreground">{relativeTime(item.timestamp)}</p>
                       </div>

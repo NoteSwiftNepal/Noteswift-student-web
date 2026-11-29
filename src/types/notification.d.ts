@@ -19,6 +19,8 @@ export interface AppNotification {
   createdAt: string;
   read?: boolean;
   readAt?: string | null;
+  /** Photo sent with the notification (admin broadcasts). */
+  thumbnail?: string | null;
 }
 
 export interface NotificationsWithReadStatusResult {
