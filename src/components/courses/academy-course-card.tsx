@@ -73,11 +73,13 @@ export function AcademyCourseCard({ course, enrolled }: { course: Course; enroll
 
         <div className="mb-3 h-px bg-border" />
 
-        <div className="mt-auto flex items-center justify-between gap-2">
+        {/* The price may wrap (with a scholarship it has three parts); the
+            button never shrinks or gets pushed out of the card. */}
+        <div className="mt-auto flex items-center justify-between gap-3">
           {isFree ? (
             <StatusBadge tone="free">FREE</StatusBadge>
           ) : (
-            <CoursePrice course={course} className="shrink-0 text-title text-foreground" />
+            <CoursePrice course={course} className="min-w-0 flex-1 text-title text-foreground" />
           )}
 
           <span
