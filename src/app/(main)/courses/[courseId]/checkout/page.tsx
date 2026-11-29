@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BadgePercent, Check, CheckCircle2, ChevronDown, ChevronLeft, Loader2, RefreshCw, TicketPercent, X } from "lucide-react";
+import { CheckCircle2, ChevronDown, ChevronLeft, GraduationCap, Loader2, RefreshCw, TicketPercent, X } from "lucide-react";
 import { useAuthStore } from "@/stores/authStore";
 import { useCourses } from "@/hooks/queries/useCourses";
 import { useEnrollments, useInvalidateCourseAccess } from "@/hooks/queries/useEnrollments";
@@ -18,7 +18,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { RoutePlaceholder } from "@/components/route-placeholder";
 import { FonepayCheckout } from "@/components/checkout/FonepayCheckout";
 import { FonepayLogo } from "@/components/checkout/FonepayLogo";
@@ -44,20 +43,21 @@ export default function CourseCheckoutPage() {
   // recomputes it and charges the same total.
   // Promo code: applied only once the backend accepts it (the quote with
   // the code succeeds); Fonepay initiate re-validates it again server-side.
-  // Course discount (admin-set): NOT in the price until the student opens
-  // "Apply discount", reads why it's given and presses Apply (owner's
-  // decision, 2026-10-12); the backend only discounts with applyDiscount.
+  // The course's scholarship (its admin-set discount) is applied
+  // automatically (as the mobile app, 2026-11-20). A promo code replaces it
+  // (the server refuses both together); removing the promo code brings the
+  // scholarship back. On a course without one the server ignores applyDiscount.
   const queryClient = useQueryClient();
-  const [discountApplied, setDiscountApplied] = useState(false);
-  const [discountOpen, setDiscountOpen] = useState(false);
   const [appliedCode, setAppliedCode] = useState<string | undefined>(undefined);
+  const discountApplied = !appliedCode;
   const [codeOpen, setCodeOpen] = useState(false);
   const [codeInput, setCodeInput] = useState("");
   const [codeError, setCodeError] = useState<string | null>(null);
   const applyCodeMutation = useMutation({
-    mutationFn: (code: string) => getCheckoutQuote(courseId, code, discountApplied),
+    // The promo code takes the scholarship's place.
+    mutationFn: (code: string) => getCheckoutQuote(courseId, code, false),
     onSuccess: (data, code) => {
-      queryClient.setQueryData(["checkout-quote", courseId, code, discountApplied], data);
+      queryClient.setQueryData(["checkout-quote", courseId, code, false], data);
       setAppliedCode(code);
       setCodeError(null);
       setCodeInput("");
@@ -79,7 +79,6 @@ export default function CourseCheckoutPage() {
   const discountReason = quoteQuery.data?.course?.discountReason;
   const listPrice = quote?.listPrice ?? course?.price ?? 0;
   // Same rounding as the backend (whole rupees), for the popup's preview.
-  const offeredSaving = Math.round((listPrice * offeredDiscount) / 100);
 
   const [unlockCode, setUnlockCode] = useState("");
   const [fonepayOpen, setFonepayOpen] = useState(false);
@@ -185,39 +184,36 @@ export default function CourseCheckoutPage() {
 
           <Card>
             <CardContent className="space-y-3 p-5">
-              {/* Either a promo code or the course discount, never both
-                  (the backend refuses the combination too). Equal halves;
-                  while one is in use the other is disabled. */}
-              <div className={`grid gap-3 ${offeredDiscount > 0 ? "grid-cols-2" : "grid-cols-1"}`}>
+              {/* The scholarship, already applied: no button to press. */}
+              {!appliedCode && !!quote && quote.courseDiscountAmount > 0 && (
+                <div className="flex items-start gap-3 rounded-lg border border-green-600/40 bg-green-50 p-3 dark:bg-green-950/30" role="status">
+                  <GraduationCap className="mt-0.5 size-5 shrink-0 text-green-700" />
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-green-800 dark:text-green-300">
+                      Scholarship of {formatRs(quote.courseDiscountAmount)} ({quote.courseDiscountPercent}%) has been applied
+                    </p>
+                    {discountReason && <p className="mt-0.5 text-xs text-green-700 dark:text-green-400">{discountReason}</p>}
+                  </div>
+                </div>
+              )}
+
+              {/* A promo code replaces the scholarship (never both); removing it brings the scholarship back. */}
+              {!appliedCode && (
                 <Button
                   type="button"
                   variant="outline"
-                  className={`h-11 justify-center gap-2 ${appliedCode ? "border-green-600/50 text-green-700" : "text-primary"}`}
-                  disabled={discountApplied}
+                  className="h-11 w-full justify-center gap-2 text-primary"
                   onClick={() => setCodeOpen((v) => !v)}
-                  aria-expanded={codeOpen || !!appliedCode}
+                  aria-expanded={codeOpen}
                 >
-                  {appliedCode ? <Check className="size-4" /> : <TicketPercent className="size-4" />}
-                  {appliedCode ? "Promo code applied" : "Use promo code"}
-                  {!appliedCode && <ChevronDown className={`size-4 transition-transform ${codeOpen ? "rotate-180" : ""}`} />}
+                  <TicketPercent className="size-4" />
+                  Use promo code
+                  <ChevronDown className={`size-4 transition-transform ${codeOpen ? "rotate-180" : ""}`} />
                 </Button>
-                {offeredDiscount > 0 && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className={`h-11 justify-center gap-2 ${discountApplied ? "border-green-600/50 text-green-700" : "text-primary"}`}
-                    disabled={!!appliedCode}
-                    onClick={() => setDiscountOpen(true)}
-                  >
-                    {discountApplied ? <Check className="size-4" /> : <BadgePercent className="size-4" />}
-                    {discountApplied ? "Discount applied" : "Apply discount"}
-                  </Button>
-                )}
-              </div>
-              {offeredDiscount > 0 && (appliedCode || discountApplied) && (
+              )}
+              {offeredDiscount > 0 && appliedCode && (
                 <p className="text-xs text-muted-foreground">
-                  You can use either a promo code or the course discount, not both.{" "}
-                  {appliedCode ? "Remove the promo code to apply the discount." : "Remove the discount to use a promo code."}
+                  Your promo code is used instead of the {offeredDiscount}% scholarship. Remove the promo code to get the scholarship back.
                 </p>
               )}
 
@@ -251,7 +247,7 @@ export default function CourseCheckoutPage() {
                   </Button>
                 </div>
               ) : (
-                codeOpen && !discountApplied && (
+                codeOpen && (
                   <form
                     onSubmit={(e) => {
                       e.preventDefault();
@@ -260,6 +256,11 @@ export default function CourseCheckoutPage() {
                     }}
                     className="space-y-2"
                   >
+                    {offeredDiscount > 0 && (
+                      <p className="text-xs text-muted-foreground">
+                        A promo code replaces your {offeredDiscount}% scholarship. Use one only if it saves you more.
+                      </p>
+                    )}
                     <div className="flex gap-2">
                       <Input
                         placeholder="Enter promo code"
@@ -363,62 +364,6 @@ export default function CourseCheckoutPage() {
         applyDiscount={discountApplied}
       />
 
-      {/* The course discount: why it's given, and Apply. Only after Apply is
-          it in the order summary and the price. */}
-      <Dialog open={discountOpen} onOpenChange={setDiscountOpen}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader className="border-b pb-4">
-            <DialogTitle className="flex items-center gap-2">
-              <BadgePercent className="size-5 text-green-700" />
-              {offeredDiscount}% off this course
-            </DialogTitle>
-            <DialogDescription className="sr-only">Why this discount is given, and how much you save.</DialogDescription>
-          </DialogHeader>
-          {/* Saving on the left, the reason on the right. */}
-          <div className="flex items-stretch gap-4">
-            <div className="flex w-32 shrink-0 flex-col items-center justify-center rounded-xl border border-green-600/30 bg-green-50 px-3 py-4 text-center dark:bg-green-950/30">
-              <span className="text-xl font-bold leading-tight text-green-700">{formatRs(offeredSaving)}</span>
-              <span className="text-xs font-semibold uppercase tracking-wide text-green-700">off</span>
-              <span className="mt-1 text-[11px] text-muted-foreground line-through">{formatRs(listPrice)}</span>
-            </div>
-            <div className="flex min-w-0 flex-1 flex-col justify-center">
-              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Why this discount</p>
-              <p className="mt-1 text-sm leading-relaxed text-foreground">{discountReason || "A special discount on this course."}</p>
-            </div>
-          </div>
-          <DialogFooter className="gap-2 sm:gap-0">
-            {discountApplied && (
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={() => {
-                  setDiscountApplied(false);
-                  setDiscountOpen(false);
-                }}
-              >
-                Remove discount
-              </Button>
-            )}
-            <Button
-              type="button"
-              disabled={discountApplied}
-              className={discountApplied ? "bg-green-600 text-white hover:bg-green-600 disabled:opacity-100" : ""}
-              onClick={() => {
-                setDiscountApplied(true);
-                setTimeout(() => setDiscountOpen(false), 600);
-              }}
-            >
-              {discountApplied ? (
-                <>
-                  <Check className="mr-1.5 size-4" /> Applied
-                </>
-              ) : (
-                "Apply"
-              )}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }
@@ -439,7 +384,7 @@ function OrderSummary({ title, quote }: { title: string; quote: PriceQuote }) {
       {row(title, money(quote.listPrice))}
       {row("Subtotal", money(quote.listPrice), { muted: true })}
       {quote.courseDiscountAmount > 0 &&
-        row(`Discount (${quote.courseDiscountPercent}%)`, `− ${money(quote.courseDiscountAmount)}`, { accent: true })}
+        row(`Scholarship (${quote.courseDiscountPercent}%)`, `− ${money(quote.courseDiscountAmount)}`, { accent: true })}
       {quote.codeDiscountAmount > 0 &&
         row(`Promo code ${quote.discountCode ?? ""} (${quote.codeDiscountPercent}%)`, `− ${money(quote.codeDiscountAmount)}`, { accent: true })}
       {quote.totalDiscount > 0 && row("Package after discount", money(quote.total))}
