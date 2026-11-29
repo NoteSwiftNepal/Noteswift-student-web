@@ -66,9 +66,12 @@ function relativeTime(iso: string): string {
 export default function CourseDashboardPage() {
   const router = useRouter();
   const user = useAuthStore((s) => s.user);
-  const { selectedCourse, enrollments } = useSelectedCourse();
+  const { selectedCourse, enrollments, accessOf } = useSelectedCourse();
   const courseId = selectedCourse ? getCourseId(selectedCourse) : undefined;
-  const { dashboardData, dashboardLoading, error, refetch } = useDashboard(courseId);
+  // The dashboard refuses a course the student isn't enrolled in (403); a
+  // free-trial or ended course is selectable, so it's asked unscoped then.
+  const access = accessOf(courseId);
+  const { dashboardData, dashboardLoading, error, refetch } = useDashboard(access === "enrolled" || access === "temporary" ? courseId : undefined);
 
   const selectedEnrollment = selectedCourse
     ? enrollments.find((e) => (resolveCourse(e.courseId)?._id ?? e.courseId) === courseId)

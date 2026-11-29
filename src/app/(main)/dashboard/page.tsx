@@ -19,8 +19,14 @@ export default function DashboardPage() {
   // whatever course is currently selected (useSelectedCourse — the same
   // mechanism My Batches/Profile/Learn all share), not just "the first
   // enrolled course," now that a real selected-course concept exists.
-  const { selectedCourse } = useSelectedCourse();
-  const scopedCourseId = selectedCourse ? getCourseId(selectedCourse) : undefined;
+  const { selectedCourse, accessOf } = useSelectedCourse();
+  // Only an enrolled course (full or temporary): the dashboard refuses any
+  // other with 403 "You are not enrolled in this course". Since 2026-11-29 a
+  // free-trial or ended (R93) course can be the selected one; the dashboard
+  // is then unscoped (a trial doesn't include live classes anyway).
+  const selectedId = selectedCourse ? getCourseId(selectedCourse) : undefined;
+  const access = accessOf(selectedId);
+  const scopedCourseId = access === "enrolled" || access === "temporary" ? selectedId : undefined;
 
   const { dashboardData, dashboardLoading, error, refetch } = useDashboard(scopedCourseId);
   const streak = user?.currentStreak ?? 0;
