@@ -6,6 +6,7 @@ import { z } from "zod";
 import { useAuthStore } from "@/stores/authStore";
 import { toast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
+import { markWelcomeCoursesPending } from "@/lib/welcomeCourses";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -81,6 +82,8 @@ export function RegistrationStep({
     });
 
     if (success) {
+      // The dashboard shows every course once, right after sign-up (as the mobile app).
+      markWelcomeCoursesPending(useAuthStore.getState().user?.id);
       toast({ title: "Welcome to NoteSwift!", description: "Registration successful." });
       onRegistered();
     } else {

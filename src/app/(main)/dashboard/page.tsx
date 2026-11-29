@@ -8,6 +8,7 @@ import { PromoCarousel } from "@/components/dashboard/promo-carousel";
 import { StatsOverview } from "@/components/dashboard/stats-overview";
 import { TodaysClassesSection } from "@/components/dashboard/todays-classes-section";
 import { CourseCatalogSection } from "@/components/dashboard/course-catalog-section";
+import { WelcomeCoursesDialog } from "@/components/dashboard/welcome-courses-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { InlineError } from "@/components/inline-error";
 
@@ -52,6 +53,9 @@ export default function DashboardPage() {
       <TodaysClassesSection classes={dashboardData?.liveClassesToday ?? []} />
 
       <CourseCatalogSection />
+
+      {/* After sign-up: every course, once. */}
+      <WelcomeCoursesDialog />
     </div>
   );
 }
