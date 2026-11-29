@@ -11,7 +11,8 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { RoutePlaceholder } from "@/components/route-placeholder";
 
-export default function TestResultPage() {
+import { CourseLockGate } from "@/components/access/enroll-first";
+function TestResultPage() {
   const params = useParams<{ testId: string; attemptId: string }>();
   const router = useRouter();
 
@@ -185,5 +186,14 @@ export default function TestResultPage() {
         </div>
       )}
     </div>
+  );
+}
+
+// R93: a course whose trial or temporary access ended shows "Enroll to get full access" instead.
+export default function TestResultPageGated() {
+  return (
+    <CourseLockGate what="its tests">
+      <TestResultPage />
+    </CourseLockGate>
   );
 }

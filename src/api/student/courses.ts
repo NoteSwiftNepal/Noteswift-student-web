@@ -96,6 +96,26 @@ export const startFreeTrial = async (
   return res.data;
 };
 
+// R93: courses whose free trial or temporary access ended. They stay
+// browsable (subjects, chapter and lesson titles); every resource asks to enroll.
+export interface LockedCourse {
+  courseId: string;
+  courseTitle: string;
+  kind: "trial" | "temporary";
+  endedAt: string | null;
+}
+
+export const getLockedCourses = async (): Promise<LockedCourse[]> => {
+  try {
+    const res = await api.get("/courses/locked");
+    return res.data?.data?.courses ?? [];
+  } catch (err: any) {
+    // A backend without R93: nothing is locked-but-browsable there.
+    if (err?.response?.status === 404) return [];
+    throw err;
+  }
+};
+
 export const getUserTrials = async (
   userId: string
 ): Promise<LegacyApiResponse<TrialEnrollment[]>> => {

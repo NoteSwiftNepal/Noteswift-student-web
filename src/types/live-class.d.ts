@@ -27,6 +27,8 @@ export interface LiveClass {
   status: "ongoing" | "scheduled" | "completed";
   duration: number;
   recordingUrl: string | null;
+  /** R93: the student's trial or temporary access to this course ended; joining asks to enroll. */
+  locked?: boolean;
 }
 
 export interface LiveClassTokenResult {

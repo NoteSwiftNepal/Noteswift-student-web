@@ -13,6 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { InlineError } from "@/components/inline-error";
 import type { QuestionSummary } from "@/types/question";
 
+import { CourseLockGate } from "@/components/access/enroll-first";
 function statusBadge(status: QuestionSummary["status"]) {
   switch (status) {
     case "resolved":
@@ -39,7 +40,7 @@ function statusBadge(status: QuestionSummary["status"]) {
   }
 }
 
-export default function MyDoubtsPage() {
+function MyDoubtsPage() {
   const router = useRouter();
   // Unscoped (every course) — mirrors mobile's AllQuestions.tsx/MyDoubts,
   // which is the same underlying "my questions" data as this page (there is
@@ -130,5 +131,14 @@ export default function MyDoubtsPage() {
         </div>
       )}
     </div>
+  );
+}
+
+// R93: a course whose trial or temporary access ended shows "Enroll to get full access" instead.
+export default function MyDoubtsPageGated() {
+  return (
+    <CourseLockGate what="your doubts">
+      <MyDoubtsPage />
+    </CourseLockGate>
   );
 }

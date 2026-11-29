@@ -25,13 +25,14 @@ import { McqQuestion } from "@/components/test/mcq-question";
 import { SubjectiveQuestion } from "@/components/test/subjective-question";
 import { QuestionNavigator } from "@/components/test/question-navigator";
 
+import { CourseLockGate } from "@/components/access/enroll-first";
 function formatTime(totalSeconds: number): string {
   const mins = Math.floor(totalSeconds / 60);
   const secs = totalSeconds % 60;
   return `${mins.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}`;
 }
 
-export default function TestAttemptPage() {
+function TestAttemptPage() {
   const params = useParams<{ testId: string }>();
   const testId = params.testId;
   const router = useRouter();
@@ -310,5 +311,14 @@ export default function TestAttemptPage() {
         </AlertDialogContent>
       </AlertDialog>
     </div>
+  );
+}
+
+// R93: a course whose trial or temporary access ended shows "Enroll to get full access" instead.
+export default function TestAttemptPageGated() {
+  return (
+    <CourseLockGate what="its tests">
+      <TestAttemptPage />
+    </CourseLockGate>
   );
 }

@@ -1,20 +1,29 @@
 import { useQueries, useQuery } from "@tanstack/react-query";
-import { getSubjectContent } from "@/api/lessonProgress";
+import { getSubjectContent, getSubjectPreview } from "@/api/lessonProgress";
 import type { SubjectContent } from "@/types/subject-content";
+import { useSelectedCourse } from "@/hooks/useSelectedCourse";
+import { isCourseAccessBlocked } from "@/lib/courseAccess";
+
+// R93: for a locked course (trial or temporary access ended) the preview is
+// fetched instead: the same chapters and item titles, without links, so the
+// app shows what the course has while every item asks to enroll.
+async function fetchSubject(courseId: string, subjectName: string, preview: boolean): Promise<SubjectContent> {
+  const res = await (preview ? getSubjectPreview : getSubjectContent)(courseId, subjectName);
+  if (!res.success) throw new Error(res.message || "Failed to load subject content");
+  return res.data;
+}
+// A blocked course stays blocked: no retries.
+const retryUnlessBlocked = (count: number, err: unknown) => !isCourseAccessBlocked(err) && count < 1;
 
 // Same query key shape as mobile's hooks/queries/useSubjectContent.ts —
 // ["subjectContent", courseId, subjectName].
 export function useSubjectContent(courseId?: string, subjectName?: string) {
+  const preview = useSelectedCourse().lockOf(courseId).locked;
   const query = useQuery({
-    queryKey: ["subjectContent", courseId, subjectName],
-    queryFn: async () => {
-      const res = await getSubjectContent(courseId!, subjectName!);
-      if (!res.success) {
-        throw new Error(res.message || "Failed to load subject content");
-      }
-      return res.data;
-    },
+    queryKey: ["subjectContent", courseId, subjectName, preview ? "preview" : "full"],
+    queryFn: () => fetchSubject(courseId!, subjectName!, preview),
     enabled: !!courseId && !!subjectName,
+    retry: retryUnlessBlocked,
   });
 
   return {
@@ -35,15 +44,13 @@ export function useSubjectContent(courseId?: string, subjectName?: string) {
 // than a separate bulk endpoint — selecting a subject afterward reads a warm
 // cache instead of refetching.
 export function useAllSubjectContents(courseId: string | undefined, subjectNames: string[]) {
+  const preview = useSelectedCourse().lockOf(courseId).locked;
   const queries = useQueries({
     queries: subjectNames.map((name) => ({
-      queryKey: ["subjectContent", courseId, name],
-      queryFn: async (): Promise<SubjectContent> => {
-        const res = await getSubjectContent(courseId!, name);
-        if (!res.success) throw new Error(res.message || "Failed to load subject content");
-        return res.data;
-      },
+      queryKey: ["subjectContent", courseId, name, preview ? "preview" : "full"],
+      queryFn: () => fetchSubject(courseId!, name, preview),
       enabled: !!courseId,
+      retry: retryUnlessBlocked,
     })),
   });
 

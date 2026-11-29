@@ -95,6 +95,16 @@ export const recordVideoWatchTime = async (
   return res.data;
 };
 
+// R93: the same shape for a course the student can't open (trial or
+// temporary access ended): chapters and what each holds, titles only, no links.
+export const getSubjectPreview = async (
+  courseId: string,
+  subjectName: string
+): Promise<LegacyApiResponse<SubjectContent>> => {
+  const res = await api.get(`/courses/${courseId}/subject/${encodeURIComponent(subjectName)}/preview`);
+  return res.data;
+};
+
 export const getSubjectContent = async (
   courseId: string,
   subjectName: string

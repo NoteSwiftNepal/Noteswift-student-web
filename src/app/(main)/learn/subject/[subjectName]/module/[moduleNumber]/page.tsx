@@ -15,6 +15,7 @@ import { ChapterNotesTab } from "@/components/learn/chapter-notes-tab";
 import { ChapterDppTab } from "@/components/learn/chapter-dpp-tab";
 import { ChapterSolutionsTab } from "@/components/learn/chapter-solutions-tab";
 import { MindmapTab } from "@/components/learn/mindmap-tab";
+import { LockedChapter } from "@/components/access/locked-chapter";
 
 // Mirrors mobile's app/Chapter/modules/[moduleId].tsx — the module-detail
 // screen reached by tapping a module in the Subjects tab's Modules grid.
@@ -26,8 +27,9 @@ export default function ModuleDetailPage() {
   const subjectName = decodeURIComponent(params.subjectName);
   const moduleNumber = Number(params.moduleNumber);
   const router = useRouter();
-  const { selectedCourse } = useSelectedCourse();
+  const { selectedCourse, lockOf } = useSelectedCourse();
   const courseId = selectedCourse ? getCourseId(selectedCourse) : "";
+  const lock = lockOf(courseId);
 
   const { subjectContent, subjectContentLoading, subjectContentError } = useSubjectContent(courseId, subjectName);
   const mod = subjectContent?.modules.find((m) => m.moduleNumber === moduleNumber);
@@ -49,6 +51,9 @@ export default function ModuleDetailPage() {
   if (subjectContentError || !subjectContent || !mod) {
     return <RoutePlaceholder title="Chapter not found" />;
   }
+
+  // R93: a locked course shows what the chapter holds; nothing opens.
+  if (lock.locked) return <LockedChapter mod={mod} lock={lock} />;
 
   const askParams = new URLSearchParams({
     courseId,

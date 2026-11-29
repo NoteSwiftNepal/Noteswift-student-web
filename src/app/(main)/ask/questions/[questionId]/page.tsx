@@ -19,7 +19,8 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { RoutePlaceholder } from "@/components/route-placeholder";
 
-export default function QuestionDetailPage() {
+import { CourseLockGate } from "@/components/access/enroll-first";
+function QuestionDetailPage() {
   const params = useParams<{ questionId: string }>();
   const questionId = params.questionId;
   const router = useRouter();
@@ -201,5 +202,14 @@ export default function QuestionDetailPage() {
         )}
       </div>
     </div>
+  );
+}
+
+// R93: a course whose trial or temporary access ended shows "Enroll to get full access" instead.
+export default function QuestionDetailPageGated() {
+  return (
+    <CourseLockGate what="your doubts">
+      <QuestionDetailPage />
+    </CourseLockGate>
   );
 }

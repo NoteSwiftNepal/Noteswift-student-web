@@ -16,6 +16,7 @@ import { LatexText } from "@/components/latex-preview";
 import { cn } from "@/lib/utils";
 import type { AIChatHistoryTurn, ChatHistorySummary, StoredChatMessage } from "@/types/ai-chat";
 
+import { CourseLockGate } from "@/components/access/enroll-first";
 const WELCOME: StoredChatMessage = {
   id: "welcome",
   text: "Hi! I'm SikAI, your study tutor. Pick a subject and chapter, then ask me anything about it.",
@@ -343,10 +344,19 @@ function AIChatContent() {
   );
 }
 
-export default function AIChatPage() {
+function AIChatPage() {
   return (
     <Suspense fallback={null}>
       <AIChatContent />
     </Suspense>
+  );
+}
+
+// R93: a course whose trial or temporary access ended shows "Enroll to get full access" instead.
+export default function AIChatPageGated() {
+  return (
+    <CourseLockGate what="AI help">
+      <AIChatPage />
+    </CourseLockGate>
   );
 }

@@ -14,6 +14,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TestRow } from "@/components/test/test-row";
 import { TestSubjectCard } from "@/components/test/test-subject-card";
 
+import { CourseLockGate } from "@/components/access/enroll-first";
 // Mirrors mobile's real app/(tabs)/Test/TestPage.tsx structure — no inline
 // course picker (reads the app-wide useSelectedCourse, same as Learn/
 // Progress/My Batches), a stats card (Total/Completed/Avg Score), and a
@@ -26,7 +27,7 @@ import { TestSubjectCard } from "@/components/test/test-subject-card";
 // would otherwise filter by. Subjects is a pure picker — subject cards
 // only, no tests inline — clicking one navigates to a real route
 // (/test/subject/[subjectName]) rather than expanding in-page state.
-export default function TestListPage() {
+function TestListPage() {
   const router = useRouter();
   const { selectedCourse, enrolledCourses, enrollmentsLoading, error, refetch } = useSelectedCourse();
   const courseId = selectedCourse ? getCourseId(selectedCourse) : "";
@@ -194,5 +195,14 @@ export default function TestListPage() {
         </>
       )}
     </div>
+  );
+}
+
+// R93: a course whose trial or temporary access ended shows "Enroll to get full access" instead.
+export default function TestListPageGated() {
+  return (
+    <CourseLockGate what="its tests">
+      <TestListPage />
+    </CourseLockGate>
   );
 }

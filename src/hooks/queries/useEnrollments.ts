@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { getEndedTrials, getUsedTrials, getUserEnrollments, getUserTrials } from "@/api/student/courses";
+import { getEndedTrials, getLockedCourses, getUsedTrials, getUserEnrollments, getUserTrials } from "@/api/student/courses";
 import type { CourseEnrollment, TrialEnrollment } from "@/types/course";
 
 // Query key convention matches mobile's naming pattern (["courses"],
@@ -79,6 +79,16 @@ export function useUsedTrials(userId: string | undefined) {
   return { usedTrialCourseIds: query.data ?? [] };
 }
 
+// R93: courses the student can browse but not open (trial or temporary access ended).
+export function useLockedCourses(userId: string | undefined) {
+  const query = useQuery({
+    queryKey: ["locked-courses", userId],
+    queryFn: getLockedCourses,
+    enabled: !!userId,
+  });
+  return { lockedCourses: query.data ?? [], lockedLoading: query.isPending && !!userId };
+}
+
 // Shared invalidation after enroll / trial-start / trial-convert / unlock-code
 // redemption mutations — all four change both enrollments and trials.
 export function useInvalidateCourseAccess(userId: string | undefined) {
@@ -88,5 +98,6 @@ export function useInvalidateCourseAccess(userId: string | undefined) {
     queryClient.invalidateQueries({ queryKey: ["trials", userId] });
     queryClient.invalidateQueries({ queryKey: ["trials-ended", userId] });
     queryClient.invalidateQueries({ queryKey: ["trials-used", userId] });
+    queryClient.invalidateQueries({ queryKey: ["locked-courses", userId] });
   };
 }

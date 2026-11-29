@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Calendar, History, PlayCircle, Radio, Video } from "lucide-react";
+import { Calendar, History, Lock, PlayCircle, Radio, Video } from "lucide-react";
 import { useLiveClasses } from "@/hooks/queries/useLiveClasses";
 import { JoinLiveClassDialog } from "@/components/live-class/join-dialog";
 import { Card, CardContent } from "@/components/ui/card";
@@ -11,6 +11,10 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { InlineError } from "@/components/inline-error";
 import type { LiveClass } from "@/types/live-class";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { VisuallyHidden } from "@/components/ui/visually-hidden";
+import { EnrollFirst } from "@/components/access/enroll-first";
+import { useSelectedCourse } from "@/hooks/useSelectedCourse";
 
 function formatScheduledAt(iso: string | null): string {
   if (!iso) return "";
@@ -66,7 +70,13 @@ function LiveClassRow({ liveClass, onJoin }: { liveClass: LiveClass; onJoin: (lc
             {isCompleted && liveClass.endedAt && ` · Ended ${formatRelative(liveClass.endedAt)}`}
           </p>
         </div>
-        {isCompleted ? (
+        {liveClass.locked && (isCompleted || isOngoing) ? (
+          // R93: the recording or the class asks to enroll.
+          <Button size="sm" variant="outline" onClick={() => onJoin(liveClass)}>
+            <Lock className="size-4" />
+            {isCompleted ? "Watch recording" : "Join"}
+          </Button>
+        ) : isCompleted ? (
           <Button size="sm" variant="outline" disabled={!liveClass.recordingUrl} asChild={!!liveClass.recordingUrl}>
             {liveClass.recordingUrl ? (
               <a href={liveClass.recordingUrl} target="_blank" rel="noreferrer">
@@ -100,6 +110,9 @@ export function LiveClassList() {
   const { liveClasses, liveClassesLoading, error, refetch } = useLiveClasses(undefined, { refetchInterval: 30000 });
   const [selected, setSelected] = useState<LiveClass | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
+  // R93: a class of a course whose trial or temporary access ended asks to enroll instead.
+  const [lockedClass, setLockedClass] = useState<LiveClass | null>(null);
+  const { lockOf } = useSelectedCourse();
 
   // Root cause of the blank-panel bug: LiveClass.status is really
   // "ongoing" | "scheduled" | "completed" (confirmed against the live
@@ -115,6 +128,10 @@ export function LiveClassList() {
   const completed = liveClasses.filter((lc) => lc.status === "completed");
 
   const handleJoinClick = (lc: LiveClass) => {
+    if (lc.locked || lockOf(lc.courseId).locked) {
+      setLockedClass(lc);
+      return;
+    }
     setSelected(lc);
     setDialogOpen(true);
   };
@@ -173,6 +190,22 @@ export function LiveClassList() {
       )}
 
       <JoinLiveClassDialog liveClass={selected} open={dialogOpen} onOpenChange={setDialogOpen} />
+      <Dialog open={!!lockedClass} onOpenChange={(open) => !open && setLockedClass(null)}>
+        <DialogContent className="sm:max-w-md">
+          <VisuallyHidden>
+            <DialogTitle>Enroll to get full access</DialogTitle>
+          </VisuallyHidden>
+          {lockedClass && (() => {
+            const lock = lockOf(lockedClass.courseId);
+            return (
+              <EnrollFirst
+                what="its live classes and recordings"
+                lock={lock.locked ? lock : { locked: true, kind: "none", courseId: lockedClass.courseId, courseTitle: lockedClass.courseName || "this course" }}
+              />
+            );
+          })()}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

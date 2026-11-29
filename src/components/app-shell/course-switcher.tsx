@@ -18,9 +18,11 @@ import {
 // request, 2026-10-15): shows the course being learned and lists the
 // student's enrolled courses. Uses the same useSelectedCourse mechanism as
 // My Batches / Profile / Learn, so switching here changes all of them.
-// Hidden for students with no enrolled course.
+// Hidden for students with no course. Lists enrolled courses, courses on a
+// free trial (tagged Trial) and, R93, courses whose trial or temporary access
+// ended (tagged Ended: browsable, resources ask to enroll).
 export function CourseSwitcher({ compact = false }: { compact?: boolean }) {
-  const { selectedCourse, enrolledCourses, selectCourse, selectingCourse } = useSelectedCourse();
+  const { selectedCourse, enrolledCourses, selectCourse, selectingCourse, accessOf } = useSelectedCourse();
   if (enrolledCourses.length === 0) return null;
 
   const currentId = selectedCourse ? getCourseId(selectedCourse) : undefined;
@@ -61,7 +63,10 @@ export function CourseSwitcher({ compact = false }: { compact?: boolean }) {
           return (
             <DropdownMenuItem key={id} onSelect={() => choose(id)} className="gap-2">
               <Check className={cn("size-4 shrink-0", active ? "text-primary" : "invisible")} />
-              <span className={cn("truncate", active && "font-semibold")}>{course.title}</span>
+              <span className={cn("min-w-0 flex-1 truncate", active && "font-semibold")}>{course.title}</span>
+              {/* A running free trial, or (R93) a trial / temporary access that ended. */}
+              {accessOf(id) === "trial" && <span className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-caption text-primary">Trial</span>}
+              {accessOf(id) === "locked" && <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-caption text-muted-foreground">Ended</span>}
             </DropdownMenuItem>
           );
         })}

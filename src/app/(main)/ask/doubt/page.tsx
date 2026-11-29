@@ -22,6 +22,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { EmptyState } from "@/components/ui/empty-state";
 import type { QuestionAttachment } from "@/types/question";
 
+import { CourseLockGate } from "@/components/access/enroll-first";
 function AskDoubtContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -257,10 +258,19 @@ function AskDoubtContent() {
   );
 }
 
-export default function AskDoubtPage() {
+function AskDoubtPage() {
   return (
     <Suspense fallback={null}>
       <AskDoubtContent />
     </Suspense>
+  );
+}
+
+// R93: a course whose trial or temporary access ended shows "Enroll to get full access" instead.
+export default function AskDoubtPageGated() {
+  return (
+    <CourseLockGate what="asking doubts">
+      <AskDoubtPage />
+    </CourseLockGate>
   );
 }

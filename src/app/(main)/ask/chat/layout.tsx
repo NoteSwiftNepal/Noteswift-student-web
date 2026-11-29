@@ -20,6 +20,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 
+import { CourseLockGate } from "@/components/access/enroll-first";
 function timeAgo(iso: string): string {
   const date = new Date(iso);
   const now = new Date();
@@ -262,10 +263,19 @@ function AskChatShell({ children }: { children: ReactNode }) {
   );
 }
 
-export default function AskChatLayout({ children }: { children: ReactNode }) {
+function AskChatLayout({ children }: { children: ReactNode }) {
   return (
     <DirectChatSocketProvider>
       <AskChatShell>{children}</AskChatShell>
     </DirectChatSocketProvider>
+  );
+}
+
+// R93: a course whose trial or temporary access ended shows "Enroll to get full access" instead.
+export default function AskChatLayoutGated({ children }: { children: ReactNode }) {
+  return (
+    <CourseLockGate what="teacher chat">
+      <AskChatLayout>{children}</AskChatLayout>
+    </CourseLockGate>
   );
 }

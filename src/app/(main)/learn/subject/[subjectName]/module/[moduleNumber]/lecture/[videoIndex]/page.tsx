@@ -17,6 +17,7 @@ import { ChapterVideoTab } from "@/components/learn/chapter-video-tab";
 import { ModuleLikeButton } from "@/components/learn/module-like-button";
 import { ModuleComments } from "@/components/learn/module-comments";
 
+import { CourseLockGate } from "@/components/access/enroll-first";
 // Mobile's real per-video screen (app/Chapter/[chapterDetail].tsx +
 // ChapterDetail/ChapterDetailCard.tsx) — a full page (player, teacher
 // attribution, like, comments), not an in-tab-panel expansion. Its own
@@ -24,7 +25,7 @@ import { ModuleComments } from "@/components/learn/module-comments";
 // can be deep-linked, matching mobile's own screen-per-video model.
 // ChapterLecturesTab now navigates here on click instead of expanding a
 // player inline.
-export default function LectureDetailPage() {
+function LectureDetailPage() {
   const params = useParams<{ subjectName: string; moduleNumber: string; videoIndex: string }>();
   const subjectName = decodeURIComponent(params.subjectName);
   const moduleNumber = Number(params.moduleNumber);
@@ -157,5 +158,14 @@ export default function LectureDetailPage() {
         videoId={video._id}
       />
     </div>
+  );
+}
+
+// R93: a course whose trial or temporary access ended shows "Enroll to get full access" instead.
+export default function LectureDetailPageGated() {
+  return (
+    <CourseLockGate what="its lessons">
+      <LectureDetailPage />
+    </CourseLockGate>
   );
 }

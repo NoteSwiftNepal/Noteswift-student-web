@@ -13,13 +13,14 @@ import { InlineError } from "@/components/inline-error";
 import { RoutePlaceholder } from "@/components/route-placeholder";
 import { TestRow } from "@/components/test/test-row";
 
+import { CourseLockGate } from "@/components/access/enroll-first";
 // Real route (not in-page state) for a subject's tests, reached from a
 // TestSubjectCard on the Subjects tab — matches Learn's own subject
 // drill-down convention (/learn/subject/[subjectName]), so it's linkable
 // and the browser back button works normally. Reuses TestRow verbatim —
 // same whole-card-click component the MCQ/Subjective tabs use, not a
 // second implementation.
-export default function SubjectTestsPage() {
+function SubjectTestsPage() {
   const params = useParams<{ subjectName: string }>();
   const subjectName = decodeURIComponent(params.subjectName);
   const router = useRouter();
@@ -74,5 +75,14 @@ export default function SubjectTestsPage() {
         </div>
       )}
     </div>
+  );
+}
+
+// R93: a course whose trial or temporary access ended shows "Enroll to get full access" instead.
+export default function SubjectTestsPageGated() {
+  return (
+    <CourseLockGate what="its tests">
+      <SubjectTestsPage />
+    </CourseLockGate>
   );
 }
