@@ -105,6 +105,30 @@ export const getSubjectPreview = async (
   return res.data;
 };
 
+// Counts for the Learn page subject cards, every subject in one small response
+// (as mobile). Older backends don't have it (404): callers then count from
+// each subject's content instead.
+export interface SubjectSummary {
+  subjectId: string;
+  name: string;
+  chapters: number;
+  videos: number;
+  notes: number;
+  dpps: number;
+  solutions: number;
+  tests: number;
+}
+
+export const getSubjectSummary = async (courseId: string): Promise<SubjectSummary[] | "missing"> => {
+  try {
+    const res = await api.get(`/courses/${courseId}/subject-summary`);
+    return res.data?.data?.subjects ?? [];
+  } catch (err: any) {
+    if (err?.response?.status === 404) return "missing";
+    throw err;
+  }
+};
+
 export const getSubjectContent = async (
   courseId: string,
   subjectName: string

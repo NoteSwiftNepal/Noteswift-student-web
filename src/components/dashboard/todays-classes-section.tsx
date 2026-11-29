@@ -9,6 +9,8 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { cn } from "@/lib/utils";
 import type { DashboardLiveClass } from "@/types/dashboard";
 import { SectionHeader } from "./section-header";
+import { useAuthStore } from "@/stores/authStore";
+import { useEnrollments } from "@/hooks/queries/useEnrollments";
 
 // Today's Classes cards (owner's design, 2026-11-24, same as the mobile app):
 // the teacher's photo on the left; the subject, the lecture number and the
@@ -59,7 +61,9 @@ function ClassCard({ lc }: { lc: DashboardLiveClass }) {
   const canToggle = !waiting && !ended && hasStart;
   const timeColor = waiting || ended ? "text-muted-foreground" : live ? "text-danger-500" : "text-primary";
 
-  const second = lc.lectureLabel || lc.moduleName;
+  // "Chapter · Lecture 2" (as the mobile card, 2026-11-27): the lecture comes from
+  // the number the teacher picked, else the title; either part may be missing.
+  const second = [lc.moduleName, lc.lectureLabel].filter(Boolean).join(" · ");
   const href = live && lc.roomId ? `/learn/live-class/${lc.roomId}` : null;
 
   const time = (
@@ -104,7 +108,17 @@ function ClassCard({ lc }: { lc: DashboardLiveClass }) {
             </span>
           )}
           <p className="truncate text-sm font-semibold text-foreground">{lc.subjectName || "Live class"}</p>
-          {second && <p className="truncate text-xs text-muted-foreground">{second}</p>}
+          {(lc.moduleName || lc.lectureLabel) && (
+            <p className="flex min-w-0 text-xs text-muted-foreground">
+              {lc.moduleName && <span className="truncate">{lc.moduleName}</span>}
+              {lc.lectureLabel && (
+                <span className="shrink-0 font-medium text-foreground/80">
+                  {lc.moduleName ? "\u00a0· " : ""}
+                  {lc.lectureLabel}
+                </span>
+              )}
+            </p>
+          )}
           {canToggle ? (
             <button
               type="button"
@@ -142,17 +156,32 @@ const sortTime = (lc: DashboardLiveClass) => {
 };
 
 export function TodaysClassesSection({ classes }: { classes: DashboardLiveClass[] }) {
+  const router = useRouter();
+  const userId = useAuthStore((s) => s.user?.id);
+  const { enrollments, enrollmentsLoading, error } = useEnrollments(userId);
+  // Live classes only come with an active enrollment (a trial doesn't include
+  // them), so a student with none is told how to get them (as mobile). Only
+  // once the list has really loaded; otherwise the usual empty text stays.
+  const notEnrolled = !enrollmentsLoading && !error && enrollments.filter((e) => e.isActive !== false).length === 0;
+  // The header link opens the weekly class routine (as mobile, 2026-11-24).
+  const header = <SectionHeader title="Today's Classes" href="/learn/routine" linkLabel="Class Routine" />;
+
   if (classes.length === 0) {
     return (
       <section>
-        <SectionHeader title="Today's Classes" />
-        {/* Reassuring tone (§6.10) — an empty schedule today is expected/
-            normal, not a problem to fix, so no action button. */}
-        <EmptyState
-          icon={CalendarClock}
-          title="No classes today"
-          description="Check back later for upcoming live classes."
-        />
+        {header}
+        {notEnrolled ? (
+          <EmptyState
+            icon={CalendarClock}
+            title="No live classes yet"
+            description="Enroll in a course to get access to live classes."
+            action={{ label: "Browse courses", onClick: () => router.push("/courses") }}
+          />
+        ) : (
+          // Reassuring tone (§6.10) — an empty schedule today is expected/
+          // normal, not a problem to fix, so no action button.
+          <EmptyState icon={CalendarClock} title="No classes today" description="Check back later for upcoming live classes." />
+        )}
       </section>
     );
   }
@@ -162,7 +191,7 @@ export function TodaysClassesSection({ classes }: { classes: DashboardLiveClass[
 
   return (
     <section>
-      <SectionHeader title="Today's Classes" href="/learn/live-class" />
+      {header}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {ordered.map((lc) => (
           <ClassCard key={lc._id} lc={lc} />

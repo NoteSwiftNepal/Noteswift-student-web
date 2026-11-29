@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import Link from "next/link";
 import type { CarouselApi } from "@/components/ui/carousel";
 import { usePromoBanners } from "@/hooks/queries/usePromoBanners";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -77,6 +78,7 @@ export function PromoCarousel() {
         <CarouselContent>
           {banners.map((banner) => (
             <CarouselItem key={banner._id || banner.id}>
+              <BannerLink link={banner.link} title={banner.title}>
               <div className="relative aspect-[1280/630] w-full overflow-hidden rounded-xl bg-secondary">
                 {/* Banner images can come from any admin-configured host, so this
                     intentionally skips next/image's domain allowlist. */}
@@ -102,6 +104,7 @@ export function PromoCarousel() {
                   )}
                 </div>
               </div>
+              </BannerLink>
             </CarouselItem>
           ))}
         </CarouselContent>
@@ -129,5 +132,25 @@ export function PromoCarousel() {
         </div>
       )}
     </div>
+  );
+}
+
+// A banner opens its link (as mobile, 2026-10-11): a full URL in a new tab, an
+// app path (e.g. /courses/<id>) in the app. No link: just the picture.
+function BannerLink({ link, title, children }: { link?: string | null; title: string; children: ReactNode }) {
+  const target = (link ?? "").trim();
+  if (!target) return <>{children}</>;
+  const cls = "block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+  if (/^https?:\/\//i.test(target)) {
+    return (
+      <a href={target} target="_blank" rel="noopener noreferrer" className={cls} aria-label={title}>
+        {children}
+      </a>
+    );
+  }
+  return (
+    <Link href={target.startsWith("/") ? target : `/${target}`} className={cls} aria-label={title}>
+      {children}
+    </Link>
   );
 }

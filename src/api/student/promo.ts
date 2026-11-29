@@ -7,6 +7,8 @@ export interface PromoBanner {
   subtitle?: string;
   image: string;
   badge?: string;
+  /** Where the banner opens: a full URL (new tab) or an app path like /courses/<id>. */
+  link?: string | null;
 }
 
 // GET /promo-banners/active replies with a bare array — no envelope at all

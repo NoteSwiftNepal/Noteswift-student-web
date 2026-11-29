@@ -1,5 +1,5 @@
 import { useQueries, useQuery } from "@tanstack/react-query";
-import { getSubjectContent, getSubjectPreview } from "@/api/lessonProgress";
+import { getSubjectContent, getSubjectPreview, getSubjectSummary, type SubjectSummary } from "@/api/lessonProgress";
 import type { SubjectContent } from "@/types/subject-content";
 import { useSelectedCourse } from "@/hooks/useSelectedCourse";
 import { isCourseAccessBlocked } from "@/lib/courseAccess";
@@ -43,13 +43,13 @@ export function useSubjectContent(courseId?: string, subjectName?: string) {
 // useSubjectContent above (one entry per subject, same key shape) rather
 // than a separate bulk endpoint — selecting a subject afterward reads a warm
 // cache instead of refetching.
-export function useAllSubjectContents(courseId: string | undefined, subjectNames: string[]) {
+export function useAllSubjectContents(courseId: string | undefined, subjectNames: string[], enabled = true) {
   const preview = useSelectedCourse().lockOf(courseId).locked;
   const queries = useQueries({
     queries: subjectNames.map((name) => ({
       queryKey: ["subjectContent", courseId, name, preview ? "preview" : "full"],
       queryFn: () => fetchSubject(courseId!, name, preview),
-      enabled: !!courseId,
+      enabled: !!courseId && enabled,
       retry: retryUnlessBlocked,
     })),
   });
@@ -62,5 +62,22 @@ export function useAllSubjectContents(courseId: string | undefined, subjectNames
   return {
     subjectContents,
     isLoaded: queries.every((q) => q.isFetched),
+  };
+}
+
+// Every subject's counts in one request (as mobile's useSubjectSummary).
+// `missing`: the backend has no /subject-summary yet — count from content.
+export function useSubjectSummary(courseId: string | undefined) {
+  const query = useQuery({
+    queryKey: ["subjectSummary", courseId],
+    queryFn: () => getSubjectSummary(courseId!),
+    enabled: !!courseId,
+    retry: retryUnlessBlocked,
+  });
+  const data = query.data;
+  return {
+    subjectSummary: Array.isArray(data) ? (data as SubjectSummary[]) : null,
+    subjectSummaryMissing: data === "missing",
+    subjectSummaryFailed: query.isError,
   };
 }
