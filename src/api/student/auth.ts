@@ -57,6 +57,19 @@ export interface CompleteRegistrationPayload {
   schoolId?: string;
 }
 
+// Registered schools for the signup dropdown (public, pre-auth), as mobile.
+export interface RegistrationSchool {
+  _id: string;
+  name: string;
+  shortCode: string;
+}
+
+export const getSchoolsForRegistration = async (): Promise<RegistrationSchool[]> => {
+  const res = await api.get("/auth/schools");
+  if (res.data?.error) throw new Error(res.data.message || "Failed to load schools");
+  return res.data?.result?.schools ?? [];
+};
+
 export interface CompleteRegistrationResult {
   isNewUser: false;
   user: Student;

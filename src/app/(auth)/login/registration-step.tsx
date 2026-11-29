@@ -7,6 +7,13 @@ import { useAuthStore } from "@/stores/authStore";
 import { toast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { markWelcomeCoursesPending } from "@/lib/welcomeCourses";
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { getSchoolsForRegistration } from "@/api/student/auth";
+
+// School is optional (as mobile): pick a registered school (links schoolId),
+// or "My school isn't listed" and type its name (free text only).
+const CUSTOM_SCHOOL = "__custom__";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -67,7 +74,18 @@ export function RegistrationStep({
     },
   });
 
+  const { data: schools = [] } = useQuery({
+    queryKey: ["registration-schools"],
+    queryFn: getSchoolsForRegistration,
+    staleTime: 30 * 60 * 1000,
+    retry: 1,
+  });
+  const [schoolOption, setSchoolOption] = useState("");
+  // With no school list (none registered, or it failed) the plain text field stays.
+  const showTypedSchool = schools.length === 0 || schoolOption === CUSTOM_SCHOOL;
+
   const onSubmit = async (values: RegistrationFormValues) => {
+    const schoolId = schools.length > 0 && schoolOption && schoolOption !== CUSTOM_SCHOOL ? schoolOption : undefined;
     const success = await completeRegistration({
       phone_number: phoneNumber,
       full_name: values.full_name,
@@ -78,7 +96,9 @@ export function RegistrationStep({
       district: values.district,
       municipality: values.municipality,
       ward: values.ward,
-      institution: values.institution || undefined,
+      // One or the other, never both (the backend expects that).
+      institution: schoolId ? undefined : showTypedSchool ? values.institution || undefined : undefined,
+      schoolId,
     });
 
     if (success) {
@@ -230,19 +250,38 @@ export function RegistrationStep({
           />
         </div>
 
-        <FormField
+        {schools.length > 0 && (
+          <FormItem>
+            <FormLabel>School / institution (optional)</FormLabel>
+            <Select value={schoolOption} onValueChange={setSchoolOption}>
+              <SelectTrigger aria-label="School">
+                <SelectValue placeholder="Select your school" />
+              </SelectTrigger>
+              <SelectContent className="max-h-72">
+                {schools.map((s) => (
+                  <SelectItem key={s._id} value={s._id}>
+                    {s.name}
+                  </SelectItem>
+                ))}
+                <SelectItem value={CUSTOM_SCHOOL}>My school isn&apos;t listed</SelectItem>
+              </SelectContent>
+            </Select>
+          </FormItem>
+        )}
+
+        {showTypedSchool && <FormField
           control={form.control}
           name="institution"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>School / institution (optional)</FormLabel>
+              <FormLabel>{schools.length > 0 ? "School name" : "School / institution (optional)"}</FormLabel>
               <FormControl>
                 <Input placeholder="Enter your school's name" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
           )}
-        />
+        />}
 
         <Button type="submit" className="w-full" disabled={isLoading}>
           {isLoading ? "Submitting..." : "Complete Setup"}
