@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CalendarClock, Clock, Play } from "lucide-react";
+import { BookOpen, CalendarClock, Clock, Play } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { EmptyState } from "@/components/ui/empty-state";
 import { cn } from "@/lib/utils";
@@ -14,8 +14,8 @@ import { useEnrollments, useTrials } from "@/hooks/queries/useEnrollments";
 import { isTrialRunning } from "@/lib/courseLock";
 
 // Today's Classes cards (owner's design, 2026-11-24, same as the mobile app):
-// the teacher's photo on the left; the subject, the lecture number and the
-// time beside it. Live classes first, then by time, nearest first.
+// the teacher's photo on the left; beside it the subject, the chapter name,
+// the lecture number (a small pill) and the time, each on its own line. Live classes first, then by time, nearest first.
 // - Live: red-tinted card with a red stripe, a pulsing "LIVE NOW" tag, a red
 //   ring on the photo and a Join button; the whole card opens the class.
 //   Time in red.
@@ -109,16 +109,22 @@ function ClassCard({ lc }: { lc: DashboardLiveClass }) {
             </span>
           )}
           <p className="truncate text-sm font-semibold text-foreground">{lc.subjectName || "Live class"}</p>
-          {(lc.moduleName || lc.lectureLabel) && (
-            <p className="flex min-w-0 text-xs text-muted-foreground">
-              {lc.moduleName && <span className="truncate">{lc.moduleName}</span>}
-              {lc.lectureLabel && (
-                <span className="shrink-0 font-medium text-foreground/80">
-                  {lc.moduleName ? "\u00a0· " : ""}
-                  {lc.lectureLabel}
-                </span>
-              )}
+          {/* Subject, chapter and lecture each on their own line (owner, 2026-12-02). */}
+          {lc.moduleName && (
+            <p className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
+              <BookOpen className="size-3 shrink-0" />
+              <span className="truncate">{lc.moduleName}</span>
             </p>
+          )}
+          {lc.lectureLabel && (
+            <span
+              className={cn(
+                "mt-1 flex w-fit rounded-full px-2 py-0.5 text-[11px] font-semibold",
+                live ? "bg-danger-500/15 text-danger-700" : "bg-primary/10 text-primary"
+              )}
+            >
+              {lc.lectureLabel}
+            </span>
           )}
           {canToggle ? (
             <button
