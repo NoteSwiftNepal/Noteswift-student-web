@@ -116,16 +116,8 @@ function ClassCard({ lc }: { lc: DashboardLiveClass }) {
               <span className="truncate">{lc.moduleName}</span>
             </p>
           )}
-          {lc.lectureLabel && (
-            <span
-              className={cn(
-                "mt-1 flex w-fit rounded-full px-2 py-0.5 text-[11px] font-semibold",
-                live ? "bg-danger-500/15 text-danger-700" : "bg-primary/10 text-primary"
-              )}
-            >
-              {lc.lectureLabel}
-            </span>
-          )}
+          {/* Lecture number as plain text like the chapter line (owner, 2026-12-03). */}
+          {lc.lectureLabel && <p className="mt-0.5 truncate text-xs text-muted-foreground">{lc.lectureLabel}</p>}
           {canToggle ? (
             <button
               type="button"
