@@ -7,6 +7,8 @@ import { useSelectedCourse } from "@/hooks/useSelectedCourse";
 import { useTests } from "@/hooks/queries/useTests";
 import { getCourseId } from "@/lib/course";
 import { StatTile } from "@/components/ui/stat-tile";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { InlineError } from "@/components/inline-error";
@@ -143,6 +145,24 @@ function TestListPage() {
               label="Avg Score"
             />
           </div>
+
+          {/* Practice: student-made MCQ tests (app/(main)/test/practice) */}
+          <Card>
+            <CardContent className="flex flex-wrap items-center justify-between gap-4 p-5">
+              <div>
+                <p className="text-base font-semibold text-foreground">Practice test</p>
+                <p className="text-sm text-muted-foreground">
+                  Choose a subject, chapters and number of questions to make your own MCQ test.
+                </p>
+              </div>
+              <div className="flex gap-2">
+                <Button variant="outline" onClick={() => router.push("/test/practice/history")}>
+                  My practice tests
+                </Button>
+                <Button onClick={() => router.push("/test/practice")}>Create test</Button>
+              </div>
+            </CardContent>
+          </Card>
 
           <Tabs defaultValue="subjects">
             <TabsList>
